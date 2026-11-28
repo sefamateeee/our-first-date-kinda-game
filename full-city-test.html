@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Our First Date — City Editor</title>
+<title>Our First Date — Town View</title>
 
 <script type="importmap">
 {
@@ -31,6 +31,7 @@ touch-action: none;
 }
 
 #panel {
+display: none !important;
 position: fixed;
 z-index: 5;
 top: 12px;
@@ -116,6 +117,7 @@ pointer-events: none;
 }
 
 #toggle {
+display: none !important;
 position: fixed;
 z-index: 6;
 top: 12px;
@@ -153,7 +155,7 @@ margin: 4px 0;
 
 <div id="panel">
 
-<h1>OUR CITY — EDITOR</h1>
+<h1>OUR CITY</h1>
 
 <p>
 Grid-based city layout editor.
@@ -305,8 +307,7 @@ Use the controls below to arrange buildings. All changes auto-save.
 <div id="help">
 LEFT DRAG — orbit camera<br>
 RIGHT DRAG — pan view<br>
-SCROLL — zoom in / out<br>
-Use the panel to move buildings
+SCROLL — zoom in / out
 </div>
 
 <script type="module">
@@ -333,7 +334,6 @@ import { getDatabase, ref, set, onValue, onDisconnect } from 'https://www.gstati
 // ========================================
 const status = document.getElementById('status');
 const loader = new GLTFLoader();
-
 // Firebase config (for multiplayer preview)
 const firebaseConfig = {
 apiKey: "AIzaSyCIkwXfeAfEZrG1kE0myW8BIRXNq5gOnpE",
@@ -560,6 +560,7 @@ const roadLayout = [
 {type:"straight", gx:1, gz:-1, rot:Math.PI/2},
 {type:"straight", gx:1, gz:0, rot:Math.PI/2},
 {type:"straight", gx:1, gz:1, rot:Math.PI/2},
+
 {type:"straight", gx:1, gz:2, rot:Math.PI/2},
 {type:"straight", gx:3, gz:-2, rot:Math.PI/2},
 {type:"straight", gx:3, gz:-1, rot:Math.PI/2},
@@ -629,7 +630,6 @@ function fallbackRoad(type) {
 const group = new THREE.Group();
 const roadMat = new THREE.MeshStandardMaterial({ color: 0x343638, roughness: 0.96 });
 const curbMat = new THREE.MeshStandardMaterial({ color: 0x5a5a5a, roughness: 0.8 });
-const lineMat = new THREE.MeshBasicMaterial({ color: 0xffcc88, transparent: true, opacity: 0.9 });
 
 const road = new THREE.Mesh(new THREE.BoxGeometry(ROAD_WIDTH, 0.16, ROAD_WIDTH), roadMat);
 road.position.y = 0.08;
@@ -640,7 +640,6 @@ if (type === "straight") {
 const curbL = new THREE.Mesh(new THREE.BoxGeometry(ROAD_WIDTH, 0.22, 0.8), curbMat); curbL.position.set(0, 0.05, 2.6);
 const curbR = curbL.clone(); curbR.position.set(0, 0.05, -2.6);
 group.add(curbL, curbR);
-const stripe = new THREE.Mesh(new THREE.BoxGeometry(4, 0.17, 0.12), lineMat); stripe.position.y = 0.085; group.add(stripe);
 } else if (type === "corner") {
 const curb1 = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.22, ROAD_WIDTH), curbMat); curb1.position.set(2.6, 0.05, 0);
 const curb2 = new THREE.Mesh(new THREE.BoxGeometry(ROAD_WIDTH, 0.22, 0.8), curbMat); curb2.position.set(0, 0.05, -2.6);
@@ -650,13 +649,10 @@ for (const [cx, cz] of [[2.6,0],[-2.6,0],[0,2.6],[0,-2.6]]) {
 const curb = new THREE.Mesh(new THREE.BoxGeometry(cx!==0?0.8:ROAD_WIDTH, 0.22, cz!==0?0.8:ROAD_WIDTH), curbMat);
 curb.position.set(cx, 0.05, cz); group.add(curb);
 }
-const s1 = new THREE.Mesh(new THREE.BoxGeometry(4, 0.17, 0.12), lineMat); s1.position.y = 0.085;
-const s2 = s1.clone(); s2.rotation.y = Math.PI/2; group.add(s1, s2);
 } else if (type === "transition64") {
 const curbL = new THREE.Mesh(new THREE.BoxGeometry(ROAD_WIDTH, 0.22, 0.8), curbMat); curbL.position.set(0, 0.05, 2.6);
 const curbR = curbL.clone(); curbR.position.set(0, 0.05, -2.6);
 group.add(curbL, curbR);
-const stripe = new THREE.Mesh(new THREE.BoxGeometry(4, 0.17, 0.12), lineMat); stripe.position.y = 0.085; group.add(stripe);
 }
 
 group.userData.roadType = type;
@@ -880,10 +876,6 @@ root.userData.editorName = file;
 root.userData.file = file;
 root.userData.realAsset = real;
 root.userData.buildingIndex = i;
-const frontLawn = new THREE.Mesh(new THREE.BoxGeometry(5.4, 0.07, 2.5), lawnMaterial);
-frontLawn.position.set(0, 0.035, 4.0);
-frontLawn.receiveShadow = true;
-root.add(frontLawn);
 root.traverse(o => {
 if (o.isMesh) {
 o.castShadow = true;
@@ -1041,14 +1033,14 @@ document.getElementById('randomizeTypes').onclick = randomizeTypes;
 // PARKING LOT MODEL
 // ========================================
 let carParkModel = null;
-async function createCarPark(x = 31, z = 8.5) {
+async function createCarPark(x = 16.5, z = 16.5) {
 if (carParkModel) scene.remove(carParkModel);
 try {
 const gltf = await loader.loadAsync('./city-assets/roads/MS_PF_09_ParkingCorner.glb');
 const root = normalizeModel(gltf.scene);
 const box = new THREE.Box3().setFromObject(root);
 const size = box.getSize(new THREE.Vector3());
-const fitScale = Math.min(1, 15 / Math.max(size.x, size.z, 0.001));
+const fitScale = Math.min(1, 8 / Math.max(size.x, size.z, 0.001));
 root.scale.setScalar(fitScale);
 root.updateMatrixWorld(true);
 const fitted = new THREE.Box3().setFromObject(root);
@@ -1069,11 +1061,10 @@ createCarPark();
 // ========================================
 // ROAD MARKINGS, FOOTPATHS & FRONT LAWNS
 // ========================================
-const roadDetailMaterial = new THREE.MeshStandardMaterial({ color: 0xf2df9b, roughness: 0.85 });
 const footpathMaterial = new THREE.MeshStandardMaterial({ color: 0xb9b8ad, roughness: 1 });
-const lawnMaterial = new THREE.MeshStandardMaterial({ color: 0x477c3c, roughness: 1 });
 function addSavedRoadDetails(type, x, z, rotation) {
 const details = new THREE.Group();
+
 details.position.set(x, 0, z);
 details.rotation.y = rotation;
 for (const side of [-1, 1]) {
@@ -1081,20 +1072,6 @@ const path = new THREE.Mesh(new THREE.BoxGeometry(6.05, 0.16, 1.15), footpathMat
 path.position.set(0, 0.08, side * 3.55);
 path.receiveShadow = true;
 details.add(path);
-}
-const addDash = (px, pz, length = 0.85, angle = 0) => {
-const dash = new THREE.Mesh(new THREE.BoxGeometry(length, 0.025, 0.12), roadDetailMaterial);
-dash.position.set(px, 0.19, pz);
-dash.rotation.y = angle;
-details.add(dash);
-};
-if (type === 'crossroads' || type === 'corner') {
-for (const p of [-2.1, -0.7, 0.7, 2.1]) {
-addDash(p, 0);
-addDash(0, p, 0.85, Math.PI / 2);
-}
-} else {
-for (const p of [-2.25, -0.75, 0.75, 2.25]) addDash(p, 0);
 }
 scene.add(details);
 }
@@ -1370,9 +1347,7 @@ data.trees.forEach(t => addTree(t.x, t.z, t.scale || 1));
 }
 
 // Car park
-const existingCarPark = scene.children.find(o => o.userData.isCarPark);
-if (existingCarPark) scene.remove(existingCarPark);
-if (data.carPark) createCarPark(data.carPark.x, data.carPark.z);
+// Keep the parking lot at its new in-town default position.
 
 updateBuildingPosDisplay();
 updateObjectCounts();
