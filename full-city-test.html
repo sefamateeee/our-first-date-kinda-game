@@ -260,7 +260,6 @@ Use the controls below to arrange buildings. All changes auto-save.
 </div>
 <div id="objectCounts" class="coord-display">Lamps: 0 | Trees: 0</div>
 </div>
-
 <!-- PREVIEW / TEST SECTION -->
 <div class="section">
 <h2 style="font-size:13px;margin:0 0 8px;color:#f4d9a5">PREVIEW & TEST</h2>
@@ -343,7 +342,7 @@ databaseURL: "https://our-first-date-kinda-game-default-rtdb.asia-southeast1.fir
 projectId: "our-first-date-kinda-game",
 storageBucket: "our-first-date-kinda-game.firebasestorage.app",
 messagingSenderId: "176526649038",
-appId: "1:176526649038:web:3c6ab02491491e4e8e129f",
+appId: "1:176526649038:web:3c6ab02491491e8e129f",
 measurementId: "G-49HR8VS7TV"
 };
 
@@ -517,7 +516,6 @@ const roadLayout = [
 {type:"straight", gx:3, gz:-1, rot:0},
 {type:"straight", gx:4, gz:-1, rot:0},
 {type:"crossroads", gx:5, gz:-1, rot:0},
-
 // Row gz = 0 (center cross street)
 {type:"crossroads", gx:-5, gz:0, rot:0},
 {type:"straight", gx:-4, gz:0, rot:0},
@@ -738,6 +736,7 @@ model.rotation.y = rot;
 model.userData.roadType = type;
 model.userData.isSavedRoad = true;
 scene.add(model);
+addSavedRoadDetails(type, x, z, rot);
 roadModels.push(model);
 }
 updateRoadCount();
@@ -761,7 +760,6 @@ const buildingFiles = [
 'MS_PF_02_NarrowTownhouse.glb',
 'MS_PF_03_ThreeStoreyApartment.glb',
 'MS_PF_04_ApartmentBlock.glb',
-'MS_PF_05_CornerShop.glb',
 'MS_PF_06_ClosedStorefront.glb',
 'MS_RR_A01_TinySingleRoom.glb',
 'MS_RR_A02_BudgetHouse.glb',
@@ -771,9 +769,6 @@ const buildingFiles = [
 'tinas bakery.glb'
 ];
 
-const shopIndex = 10; // CornerShop
-const shopPosition = [-42, 16];
-
 // Compact residential spots (between roads)
 const compactSpots = [
 [-14,10], [-7,10], [0,10], [7,10],
@@ -782,7 +777,6 @@ const compactSpots = [
 [-14,-12.5], [-7,-12.5], [0,-12.5], [7,-12.5],
 [14,-6]
 ];
-
 // Block centers for algorithmic placement
 const blockCenters = [
 // South blocks (between roads at gz=-1 and gz=-2)
@@ -813,7 +807,6 @@ apartment: [
 "MS_RR_D04_BoardingHouse.glb"
 ],
 commercial: [
-"MS_PF_05_CornerShop.glb",
 "MS_PF_06_ClosedStorefront.glb",
 "tinas bakery.glb"
 ]
@@ -880,18 +873,17 @@ root.position.y -= after.min.y;
 
 // Position
 let spot;
-if (i === shopIndex) {
-spot = shopPosition;
-} else {
-const compactIndex = i < shopIndex ? i : i - 1;
-spot = compactSpots[compactIndex] || [14, -13];
-}
+spot = compactSpots[i] || [14, -13];
 root.position.set(spot[0], 0, spot[1]);
 
 root.userData.editorName = file;
 root.userData.file = file;
 root.userData.realAsset = real;
 root.userData.buildingIndex = i;
+const frontLawn = new THREE.Mesh(new THREE.BoxGeometry(5.4, 0.07, 2.5), lawnMaterial);
+frontLawn.position.set(0, 0.035, 4.0);
+frontLawn.receiveShadow = true;
+root.add(frontLawn);
 root.traverse(o => {
 if (o.isMesh) {
 o.castShadow = true;
@@ -921,9 +913,7 @@ select.innerHTML = '';
 buildingEntries.forEach((entry, i) => {
 const opt = document.createElement('option');
 opt.value = String(i);
-opt.textContent = entry.file === buildingFiles[shopIndex]
-? entry.file + ' — SPAWN STORE'
-: entry.file;
+opt.textContent = entry.file;
 select.append(opt);
 });
 select.value = String(selectedIndex);
@@ -974,9 +964,7 @@ updateBuildingPosDisplay();
 }
 
 function placeAllInBlocks() {
-// Clear current residential buildings (keep shop)
 for (const entry of buildingEntries) {
-if (entry.index !== shopIndex) {
 const block = blockCenters[entry.index % blockCenters.length];
 const baseX = block.gx * GRID_SIZE;
 const baseZ = block.gz * GRID_SIZE;
@@ -990,18 +978,15 @@ else { x = baseX + houseOffset; z = baseZ + houseOffset; }
 entry.root.position.set(x, 0, z);
 entry.root.rotation.y = 0;
 }
-}
 updateBuildingPosDisplay();
 status.textContent = 'Placed all buildings in grid blocks';
 }
 
 function randomizeTypes() {
 for (const entry of buildingEntries) {
-if (entry.index === shopIndex) continue;
 const types = Object.keys(houseTypes);
 const cat = types[Math.floor(Math.random() * types.length)];
 const newFile = pickRandom(houseTypes[cat]);
-// Would need to reload model - for now just note
 console.log(`Would change ${entry.file} to ${newFile} (${cat})`);
 }
 status.textContent = 'Randomized building types (reload to apply)';
@@ -1052,59 +1037,67 @@ updateBuildingPosDisplay();
 
 document.getElementById('placeAllInBlocks').onclick = placeAllInBlocks;
 document.getElementById('randomizeTypes').onclick = randomizeTypes;
-
 // ========================================
-// CAR PARK (at spawn store)
+// PARKING LOT MODEL
 // ========================================
-function createCarPark() {
-const carPark = new THREE.Group();
-const asphaltMaterial = new THREE.MeshStandardMaterial({ color: 0x393d3e, roughness: 0.98 });
-const parkingLineMaterial = new THREE.MeshStandardMaterial({ color: 0xe8e5d7, roughness: 0.9 });
-
-const parkingSurface = new THREE.Mesh(
-new THREE.BoxGeometry(16, 0.12, 7),
-asphaltMaterial
-);
-parkingSurface.position.set(-42, 0.015, 8.5);
-parkingSurface.receiveShadow = true;
-carPark.add(parkingSurface);
-
-for (let i = 0; i <= 6; i++) {
-const line = new THREE.Mesh(
-new THREE.BoxGeometry(0.075, 0.025, 4.8),
-parkingLineMaterial
-);
-line.position.set(-49.2 + i * 2.4, 0.09, 8.5);
-carPark.add(line);
+let carParkModel = null;
+async function createCarPark(x = 31, z = 8.5) {
+if (carParkModel) scene.remove(carParkModel);
+try {
+const gltf = await loader.loadAsync('./city-assets/roads/MS_PF_09_ParkingCorner.glb');
+const root = normalizeModel(gltf.scene);
+const box = new THREE.Box3().setFromObject(root);
+const size = box.getSize(new THREE.Vector3());
+const fitScale = Math.min(1, 15 / Math.max(size.x, size.z, 0.001));
+root.scale.setScalar(fitScale);
+root.updateMatrixWorld(true);
+const fitted = new THREE.Box3().setFromObject(root);
+root.position.y -= fitted.min.y;
+root.position.set(x, 0, z);
+root.rotation.y = Math.PI / 2;
+root.userData.isCarPark = true;
+root.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+scene.add(root);
+carParkModel = root;
+} catch (e) {
+console.error('Parking lot model failed to load:', e);
+status.textContent = 'Parking lot model could not load — check city-assets/roads/MS_PF_09_ParkingCorner.glb';
 }
-
-const backLine = new THREE.Mesh(
-new THREE.BoxGeometry(14.4, 0.025, 0.075),
-parkingLineMaterial
-);
-backLine.position.set(-42, 0.09, 10.9);
-carPark.add(backLine);
-
-const driveway = new THREE.Mesh(
-new THREE.BoxGeometry(6, 0.1, 2.2),
-asphaltMaterial
-);
-driveway.position.set(-42, 0.025, 3.9);
-driveway.receiveShadow = true;
-carPark.add(driveway);
-
-const footpath = new THREE.Mesh(
-new THREE.BoxGeometry(2, 0.12, 7),
-new THREE.MeshStandardMaterial({ color: 0xaaa99c, roughness: 1 })
-);
-footpath.position.set(-32.8, 0.025, 8.5);
-footpath.receiveShadow = true;
-carPark.add(footpath);
-
-carPark.userData.isCarPark = true;
-scene.add(carPark);
 }
 createCarPark();
+
+// ========================================
+// ROAD MARKINGS, FOOTPATHS & FRONT LAWNS
+// ========================================
+const roadDetailMaterial = new THREE.MeshStandardMaterial({ color: 0xf2df9b, roughness: 0.85 });
+const footpathMaterial = new THREE.MeshStandardMaterial({ color: 0xb9b8ad, roughness: 1 });
+const lawnMaterial = new THREE.MeshStandardMaterial({ color: 0x477c3c, roughness: 1 });
+function addSavedRoadDetails(type, x, z, rotation) {
+const details = new THREE.Group();
+details.position.set(x, 0, z);
+details.rotation.y = rotation;
+for (const side of [-1, 1]) {
+const path = new THREE.Mesh(new THREE.BoxGeometry(6.05, 0.16, 1.15), footpathMaterial);
+path.position.set(0, 0.08, side * 3.55);
+path.receiveShadow = true;
+details.add(path);
+}
+const addDash = (px, pz, length = 0.85, angle = 0) => {
+const dash = new THREE.Mesh(new THREE.BoxGeometry(length, 0.025, 0.12), roadDetailMaterial);
+dash.position.set(px, 0.19, pz);
+dash.rotation.y = angle;
+details.add(dash);
+};
+if (type === 'crossroads' || type === 'corner') {
+for (const p of [-2.1, -0.7, 0.7, 2.1]) {
+addDash(p, 0);
+addDash(0, p, 0.85, Math.PI / 2);
+}
+} else {
+for (const p of [-2.25, -0.75, 0.75, 2.25]) addDash(p, 0);
+}
+scene.add(details);
+}
 
 // ========================================
 // STREETLAMPS
@@ -1166,7 +1159,7 @@ function removeAllLamps() {
 const lamps = scene.children.filter(o => o.userData.isStreetlamp);
 lamps.forEach(l => scene.remove(l));
 updateObjectCounts();
-status.textContent = 'Removed all streetlamps';
+status.textContent = 'Removed all lamps';
 }
 
 // ========================================
@@ -1379,7 +1372,7 @@ data.trees.forEach(t => addTree(t.x, t.z, t.scale || 1));
 // Car park
 const existingCarPark = scene.children.find(o => o.userData.isCarPark);
 if (existingCarPark) scene.remove(existingCarPark);
-if (data.carPark) createCarPark();
+if (data.carPark) createCarPark(data.carPark.x, data.carPark.z);
 
 updateBuildingPosDisplay();
 updateObjectCounts();
