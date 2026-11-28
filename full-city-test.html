@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Our First Date — Town View</title>
+<title>Our First Date — City Editor</title>
 
 <script type="importmap">
 {
@@ -31,7 +31,6 @@ touch-action: none;
 }
 
 #panel {
-display: none !important;
 position: fixed;
 z-index: 5;
 top: 12px;
@@ -117,7 +116,6 @@ pointer-events: none;
 }
 
 #toggle {
-display: none !important;
 position: fixed;
 z-index: 6;
 top: 12px;
@@ -155,7 +153,7 @@ margin: 4px 0;
 
 <div id="panel">
 
-<h1>OUR CITY</h1>
+<h1>OUR CITY — EDITOR</h1>
 
 <p>
 Grid-based city layout editor.
@@ -245,6 +243,23 @@ Use the controls below to arrange buildings. All changes auto-save.
 </div>
 </div>
 
+<!-- LAWNS & FOOTPATHS SECTION -->
+<div class="section">
+<h2 style="font-size:13px;margin:0 0 8px;color:#f4d9a5">LAWNS & FOOTPATHS</h2>
+<div class="row">
+<button id="generateAllLawns">Generate all lawns</button>
+<button id="clearAllLawns">Clear all lawns</button>
+</div>
+<div class="row">
+<button id="generateFootpaths">Generate footpaths (inside blocks)</button>
+<button id="clearFootpaths">Clear footpaths</button>
+</div>
+<div class="row">
+<button id="regenerateAll">Regenerate all (lawns + paths)</button>
+</div>
+<div id="lawnPathStatus" class="coord-display">Lawns: 0 | Footpath segments: 0</div>
+</div>
+
 <!-- CITY OBJECTS SECTION -->
 <div class="section">
 <h2 style="font-size:13px;margin:0 0 8px;color:#f4d9a5">CITY OBJECTS</h2>
@@ -262,6 +277,7 @@ Use the controls below to arrange buildings. All changes auto-save.
 </div>
 <div id="objectCounts" class="coord-display">Lamps: 0 | Trees: 0</div>
 </div>
+
 <!-- PREVIEW / TEST SECTION -->
 <div class="section">
 <h2 style="font-size:13px;margin:0 0 8px;color:#f4d9a5">PREVIEW & TEST</h2>
@@ -307,7 +323,8 @@ Use the controls below to arrange buildings. All changes auto-save.
 <div id="help">
 LEFT DRAG — orbit camera<br>
 RIGHT DRAG — pan view<br>
-SCROLL — zoom in / out
+SCROLL — zoom in / out<br>
+Use the panel to move buildings
 </div>
 
 <script type="module">
@@ -334,6 +351,7 @@ import { getDatabase, ref, set, onValue, onDisconnect } from 'https://www.gstati
 // ========================================
 const status = document.getElementById('status');
 const loader = new GLTFLoader();
+
 // Firebase config (for multiplayer preview)
 const firebaseConfig = {
 apiKey: "AIzaSyCIkwXfeAfEZrG1kE0myW8BIRXNq5gOnpE",
@@ -342,7 +360,7 @@ databaseURL: "https://our-first-date-kinda-game-default-rtdb.asia-southeast1.fir
 projectId: "our-first-date-kinda-game",
 storageBucket: "our-first-date-kinda-game.firebasestorage.app",
 messagingSenderId: "176526649038",
-appId: "1:176526649038:web:3c6ab02491491e8e129f",
+appId: "1:176526649038:web:3c6ab02491491e4e8e129f",
 measurementId: "G-49HR8VS7TV"
 };
 
@@ -461,7 +479,7 @@ crossroads: 'MS_RD_04_Crossroads.glb',
 transition64: 'MS_RD_06_Transition_6to4.glb'
 };
 
-// Original saved roads (preserved for reference)
+// Original saved roads (preserved for reference - EXACT same coordinates)
 const savedRoads = [
 [1,'crossroads',-27.429,.16,5,0],
 [2,'crossroads',17.6,.16,5,0],
@@ -483,7 +501,7 @@ const savedRoads = [
 [18,'transition64',19.453,.16,-5,0],
 [19,'straight',24.375,.16,-8.602,1.571],
 [20,'straight',24.392,.16,-14.162,1.571],
-[21,'corner',-16.6,.16,20.0,2.990],
+[21,'corner',-17.172,.16,19.734,-.032],
 [22,'corner',17.379,.16,18.001,-1.557],
 [23,'straight',-18,.16,26,0],
 [24,'straight',-12,.16,26,0],
@@ -516,6 +534,7 @@ const roadLayout = [
 {type:"straight", gx:3, gz:-1, rot:0},
 {type:"straight", gx:4, gz:-1, rot:0},
 {type:"crossroads", gx:5, gz:-1, rot:0},
+
 // Row gz = 0 (center cross street)
 {type:"crossroads", gx:-5, gz:0, rot:0},
 {type:"straight", gx:-4, gz:0, rot:0},
@@ -560,7 +579,6 @@ const roadLayout = [
 {type:"straight", gx:1, gz:-1, rot:Math.PI/2},
 {type:"straight", gx:1, gz:0, rot:Math.PI/2},
 {type:"straight", gx:1, gz:1, rot:Math.PI/2},
-
 {type:"straight", gx:1, gz:2, rot:Math.PI/2},
 {type:"straight", gx:3, gz:-2, rot:Math.PI/2},
 {type:"straight", gx:3, gz:-1, rot:Math.PI/2},
@@ -630,6 +648,7 @@ function fallbackRoad(type) {
 const group = new THREE.Group();
 const roadMat = new THREE.MeshStandardMaterial({ color: 0x343638, roughness: 0.96 });
 const curbMat = new THREE.MeshStandardMaterial({ color: 0x5a5a5a, roughness: 0.8 });
+const lineMat = new THREE.MeshBasicMaterial({ color: 0xffcc88, transparent: true, opacity: 0.9 });
 
 const road = new THREE.Mesh(new THREE.BoxGeometry(ROAD_WIDTH, 0.16, ROAD_WIDTH), roadMat);
 road.position.y = 0.08;
@@ -640,6 +659,7 @@ if (type === "straight") {
 const curbL = new THREE.Mesh(new THREE.BoxGeometry(ROAD_WIDTH, 0.22, 0.8), curbMat); curbL.position.set(0, 0.05, 2.6);
 const curbR = curbL.clone(); curbR.position.set(0, 0.05, -2.6);
 group.add(curbL, curbR);
+const stripe = new THREE.Mesh(new THREE.BoxGeometry(4, 0.17, 0.12), lineMat); stripe.position.y = 0.085; group.add(stripe);
 } else if (type === "corner") {
 const curb1 = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.22, ROAD_WIDTH), curbMat); curb1.position.set(2.6, 0.05, 0);
 const curb2 = new THREE.Mesh(new THREE.BoxGeometry(ROAD_WIDTH, 0.22, 0.8), curbMat); curb2.position.set(0, 0.05, -2.6);
@@ -649,10 +669,13 @@ for (const [cx, cz] of [[2.6,0],[-2.6,0],[0,2.6],[0,-2.6]]) {
 const curb = new THREE.Mesh(new THREE.BoxGeometry(cx!==0?0.8:ROAD_WIDTH, 0.22, cz!==0?0.8:ROAD_WIDTH), curbMat);
 curb.position.set(cx, 0.05, cz); group.add(curb);
 }
+const s1 = new THREE.Mesh(new THREE.BoxGeometry(4, 0.17, 0.12), lineMat); s1.position.y = 0.085;
+const s2 = s1.clone(); s2.rotation.y = Math.PI/2; group.add(s1, s2);
 } else if (type === "transition64") {
 const curbL = new THREE.Mesh(new THREE.BoxGeometry(ROAD_WIDTH, 0.22, 0.8), curbMat); curbL.position.set(0, 0.05, 2.6);
 const curbR = curbL.clone(); curbR.position.set(0, 0.05, -2.6);
 group.add(curbL, curbR);
+const stripe = new THREE.Mesh(new THREE.BoxGeometry(4, 0.17, 0.12), lineMat); stripe.position.y = 0.085; group.add(stripe);
 }
 
 group.userData.roadType = type;
@@ -715,7 +738,7 @@ await addRoad(road.type, road.gx, road.gz, road.rot || 0);
 status.textContent = `Rebuilt road network: ${roadModels.length} pieces`;
 }
 
-// Load roads from savedRoads (original positions)
+// Load roads from savedRoads (original positions - EXACT same coordinates)
 async function loadSavedRoads() {
 for (const r of savedRoads) {
 const [id, type, x, y, z, rot] = r;
@@ -732,7 +755,6 @@ model.rotation.y = rot;
 model.userData.roadType = type;
 model.userData.isSavedRoad = true;
 scene.add(model);
-addSavedRoadDetails(type, x, z, rot);
 roadModels.push(model);
 }
 updateRoadCount();
@@ -756,6 +778,7 @@ const buildingFiles = [
 'MS_PF_02_NarrowTownhouse.glb',
 'MS_PF_03_ThreeStoreyApartment.glb',
 'MS_PF_04_ApartmentBlock.glb',
+'MS_PF_05_CornerShop.glb',
 'MS_PF_06_ClosedStorefront.glb',
 'MS_RR_A01_TinySingleRoom.glb',
 'MS_RR_A02_BudgetHouse.glb',
@@ -765,7 +788,10 @@ const buildingFiles = [
 'tinas bakery.glb'
 ];
 
-// Compact residential spots (between roads)
+const shopIndex = 10; // CornerShop
+const shopPosition = [-42, 16];
+
+// Compact residential spots (between roads) - EXACT same positions
 const compactSpots = [
 [-14,10], [-7,10], [0,10], [7,10],
 [-14,16.5], [-7,16.5], [0,16.5], [7,16.5],
@@ -773,6 +799,7 @@ const compactSpots = [
 [-14,-12.5], [-7,-12.5], [0,-12.5], [7,-12.5],
 [14,-6]
 ];
+
 // Block centers for algorithmic placement
 const blockCenters = [
 // South blocks (between roads at gz=-1 and gz=-2)
@@ -803,6 +830,7 @@ apartment: [
 "MS_RR_D04_BoardingHouse.glb"
 ],
 commercial: [
+"MS_PF_05_CornerShop.glb",
 "MS_PF_06_ClosedStorefront.glb",
 "tinas bakery.glb"
 ]
@@ -842,6 +870,28 @@ return group;
 const buildingEntries = [];
 let selectedIndex = 0;
 
+// Track lawns and footpaths
+const lawnMeshes = [];
+const footpathMeshes = [];
+
+// Lawn material (green grass)
+const lawnMaterial = new THREE.MeshStandardMaterial({
+color: 0x5d8a4d,
+roughness: 0.95
+});
+
+// Footpath material (light concrete)
+const footpathMaterial = new THREE.MeshStandardMaterial({
+color: 0xb9b8ad,
+roughness: 1
+});
+
+// Curb material for footpath edges
+const curbMaterial = new THREE.MeshStandardMaterial({
+color: 0x8a8a7a,
+roughness: 0.8
+});
+
 async function loadBuildings() {
 for (let i = 0; i < buildingFiles.length; i++) {
 const file = buildingFiles[i];
@@ -867,9 +917,14 @@ root.updateMatrixWorld(true);
 const after = new THREE.Box3().setFromObject(root);
 root.position.y -= after.min.y;
 
-// Position
+// Position - EXACT same spots as before
 let spot;
-spot = compactSpots[i] || [14, -13];
+if (i === shopIndex) {
+spot = shopPosition;
+} else {
+const compactIndex = i < shopIndex ? i : i - 1;
+spot = compactSpots[compactIndex] || [14, -13];
+}
 root.position.set(spot[0], 0, spot[1]);
 
 root.userData.editorName = file;
@@ -897,6 +952,7 @@ index: i
 updateBuildingSelect();
 updateBuildingPosDisplay();
 updateObjectCounts();
+updateLawnPathStatus();
 }
 
 function updateBuildingSelect() {
@@ -905,7 +961,9 @@ select.innerHTML = '';
 buildingEntries.forEach((entry, i) => {
 const opt = document.createElement('option');
 opt.value = String(i);
-opt.textContent = entry.file;
+opt.textContent = entry.file === buildingFiles[shopIndex]
+? entry.file + ' — SPAWN STORE'
+: entry.file;
 select.append(opt);
 });
 select.value = String(selectedIndex);
@@ -925,6 +983,10 @@ function updateObjectCounts() {
 const lamps = scene.children.filter(o => o.userData.isStreetlamp).length;
 const trees = scene.children.filter(o => o.userData.isTree).length;
 document.getElementById('objectCounts').textContent = `Lamps: ${lamps} | Trees: ${trees}`;
+}
+
+function updateLawnPathStatus() {
+document.getElementById('lawnPathStatus').textContent = `Lawns: ${lawnMeshes.length} | Footpath segments: ${footpathMeshes.length}`;
 }
 
 function selected() {
@@ -956,7 +1018,9 @@ updateBuildingPosDisplay();
 }
 
 function placeAllInBlocks() {
+// Clear current residential buildings (keep shop)
 for (const entry of buildingEntries) {
+if (entry.index !== shopIndex) {
 const block = blockCenters[entry.index % blockCenters.length];
 const baseX = block.gx * GRID_SIZE;
 const baseZ = block.gz * GRID_SIZE;
@@ -970,15 +1034,18 @@ else { x = baseX + houseOffset; z = baseZ + houseOffset; }
 entry.root.position.set(x, 0, z);
 entry.root.rotation.y = 0;
 }
+}
 updateBuildingPosDisplay();
 status.textContent = 'Placed all buildings in grid blocks';
 }
 
 function randomizeTypes() {
 for (const entry of buildingEntries) {
+if (entry.index === shopIndex) continue;
 const types = Object.keys(houseTypes);
 const cat = types[Math.floor(Math.random() * types.length)];
 const newFile = pickRandom(houseTypes[cat]);
+// Would need to reload model - for now just note
 console.log(`Would change ${entry.file} to ${newFile} (${cat})`);
 }
 status.textContent = 'Randomized building types (reload to apply)';
@@ -1029,52 +1096,294 @@ updateBuildingPosDisplay();
 
 document.getElementById('placeAllInBlocks').onclick = placeAllInBlocks;
 document.getElementById('randomizeTypes').onclick = randomizeTypes;
+
 // ========================================
-// PARKING LOT MODEL
+// CAR PARK (at spawn store)
 // ========================================
-let carParkModel = null;
-async function createCarPark(x = 16.5, z = 16.5) {
-if (carParkModel) scene.remove(carParkModel);
-try {
-const gltf = await loader.loadAsync('./city-assets/roads/MS_PF_09_ParkingCorner.glb');
-const root = normalizeModel(gltf.scene);
-const box = new THREE.Box3().setFromObject(root);
-const size = box.getSize(new THREE.Vector3());
-const fitScale = Math.min(1, 8 / Math.max(size.x, size.z, 0.001));
-root.scale.setScalar(fitScale);
-root.updateMatrixWorld(true);
-const fitted = new THREE.Box3().setFromObject(root);
-root.position.y -= fitted.min.y;
-root.position.set(x, 0, z);
-root.rotation.y = Math.PI / 2;
-root.userData.isCarPark = true;
-root.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
-scene.add(root);
-carParkModel = root;
-} catch (e) {
-console.error('Parking lot model failed to load:', e);
-status.textContent = 'Parking lot model could not load — check city-assets/roads/MS_PF_09_ParkingCorner.glb';
+function createCarPark() {
+const carPark = new THREE.Group();
+const asphaltMaterial = new THREE.MeshStandardMaterial({ color: 0x393d3e, roughness: 0.98 });
+const parkingLineMaterial = new THREE.MeshStandardMaterial({ color: 0xe8e5d7, roughness: 0.9 });
+
+const parkingSurface = new THREE.Mesh(
+new THREE.BoxGeometry(16, 0.12, 7),
+asphaltMaterial
+);
+parkingSurface.position.set(-42, 0.015, 8.5);
+parkingSurface.receiveShadow = true;
+carPark.add(parkingSurface);
+
+for (let i = 0; i <= 6; i++) {
+const line = new THREE.Mesh(
+new THREE.BoxGeometry(0.075, 0.025, 4.8),
+parkingLineMaterial
+);
+line.position.set(-49.2 + i * 2.4, 0.09, 8.5);
+carPark.add(line);
 }
+
+const backLine = new THREE.Mesh(
+new THREE.BoxGeometry(14.4, 0.025, 0.075),
+parkingLineMaterial
+);
+backLine.position.set(-42, 0.09, 10.9);
+carPark.add(backLine);
+
+const driveway = new THREE.Mesh(
+new THREE.BoxGeometry(6, 0.1, 2.2),
+asphaltMaterial
+);
+driveway.position.set(-42, 0.025, 3.9);
+driveway.receiveShadow = true;
+carPark.add(driveway);
+
+const footpath = new THREE.Mesh(
+new THREE.BoxGeometry(2, 0.12, 7),
+new THREE.MeshStandardMaterial({ color: 0xaaa99c, roughness: 1 })
+);
+footpath.position.set(-32.8, 0.025, 8.5);
+footpath.receiveShadow = true;
+carPark.add(footpath);
+
+carPark.userData.isCarPark = true;
+scene.add(carPark);
 }
 createCarPark();
 
 // ========================================
-// ROAD MARKINGS, FOOTPATHS & FRONT LAWNS
+// LAWN GENERATION
 // ========================================
-const footpathMaterial = new THREE.MeshStandardMaterial({ color: 0xb9b8ad, roughness: 1 });
-function addSavedRoadDetails(type, x, z, rotation) {
-const details = new THREE.Group();
+// Each house gets a lawn in front of it (between house and footpath)
+// Lawn extends from building front to footpath
 
-details.position.set(x, 0, z);
-details.rotation.y = rotation;
-for (const side of [-1, 1]) {
-const path = new THREE.Mesh(new THREE.BoxGeometry(6.05, 0.16, 1.15), footpathMaterial);
-path.position.set(0, 0.08, side * 3.55);
+function createLawnForBuilding(entry) {
+const building = entry.root;
+const box = new THREE.Box3().setFromObject(building);
+const size = box.getSize(new THREE.Vector3());
+const center = box.getCenter(new THREE.Vector3());
+
+// Determine which direction the building faces (front)
+// Based on rotation - front is -Z in local space
+const rotY = building.rotation.y;
+const frontDir = new THREE.Vector3(0, 0, -1).applyAxisAngle(new THREE.Vector3(0, 1, 0), rotY);
+
+// Building front face position
+const frontZ = center.z + (size.z / 2) * Math.cos(rotY) - (size.x / 2) * Math.sin(rotY);
+const frontX = center.x + (size.z / 2) * Math.sin(rotY) + (size.x / 2) * Math.cos(rotY);
+
+// Lawn sits between building and footpath
+// Footpaths run along block edges (inside the town)
+// Lawn depth: ~2.5 units from building front toward footpath
+const lawnDepth = 2.5;
+const lawnWidth = size.x * 1.1; // Slightly wider than building
+
+const lawn = new THREE.Mesh(
+new THREE.BoxGeometry(lawnWidth, 0.12, lawnDepth),
+lawnMaterial
+);
+
+// Position lawn in front of building
+lawn.position.x = frontX - frontDir.x * (lawnDepth / 2);
+lawn.position.z = frontZ - frontDir.z * (lawnDepth / 2);
+lawn.position.y = 0.01; // Slightly above ground
+lawn.rotation.y = rotY;
+lawn.receiveShadow = true;
+lawn.userData.isLawn = true;
+lawn.userData.buildingIndex = entry.index;
+
+scene.add(lawn);
+lawnMeshes.push(lawn);
+}
+
+function generateAllLawns() {
+// Clear existing lawns first
+clearAllLawns();
+
+buildingEntries.forEach(entry => {
+if (entry.index !== shopIndex) { // Skip shop
+createLawnForBuilding(entry);
+}
+});
+updateLawnPathStatus();
+status.textContent = `Generated ${lawnMeshes.length} lawns for houses`;
+}
+
+function clearAllLawns() {
+lawnMeshes.forEach(lawn => scene.remove(lawn));
+lawnMeshes.length = 0;
+updateLawnPathStatus();
+status.textContent = 'Cleared all lawns';
+}
+
+// ========================================
+// FOOTPATH GENERATION (Inside blocks, not on roads)
+// ========================================
+// Footpaths run along the INNER edge of each block (between lawns and roads)
+// They form a grid inside the town blocks
+
+function generateFootpaths() {
+clearFootpaths();
+
+// Block definitions based on road grid
+// Roads are at: gz = -1, 0, 1 (z = -6, 0, 6) and gx = -5, -3, -1, 1, 3, 5 (x = -30, -18, -6, 6, 18, 30)
+// Blocks are BETWEEN these roads
+// Footpaths run along block edges, INSIDE the town (1 unit from road curb)
+
+// Block rows (between horizontal roads)
+const blockRows = [
+{ gz: -1.5, z: -9 },  // Between gz=-1 (z=-6) and gz=-2 (z=-12) -> actually south of gz=-1
+{ gz: -0.5, z: -3 },  // Between gz=-1 (z=-6) and gz=0 (z=0)
+{ gz: 0.5, z: 3 },    // Between gz=0 (z=0) and gz=1 (z=6)
+{ gz: 1.5, z: 9 }     // Between gz=1 (z=6) and gz=2 (z=12)
+];
+
+// Block columns (between vertical roads)
+const blockCols = [
+{ gx: -5.5, x: -33 },  // Left of gx=-5 (x=-30)
+{ gx: -4, x: -24 },    // Between gx=-5 (x=-30) and gx=-3 (x=-18)
+{ gx: -2, x: -12 },    // Between gx=-3 (x=-18) and gx=-1 (x=-6)
+{ gx: 0, x: 0 },       // Between gx=-1 (x=-6) and gx=1 (x=6)
+{ gx: 2, x: 12 },      // Between gx=1 (x=6) and gx=3 (x=18)
+{ gx: 4, x: 24 },      // Between gx=3 (x=18) and gx=5 (x=30)
+{ gx: 5.5, x: 33 }     // Right of gx=5 (x=30)
+];
+
+// Actually, blocks are BETWEEN roads. Let me recalculate properly.
+// Road grid X: -5, -3, -1, 1, 3, 5 (world: -30, -18, -6, 6, 18, 30)
+// Road grid Z: -1, 0, 1 (world: -6, 0, 6) -- plus the outer edges at -2, 2
+
+// Blocks exist between:
+// X: between -5 & -3, -3 & -1, -1 & 1, 1 & 3, 3 & 5
+// Z: between -1 & 0, 0 & 1 (and also outside -1 & -2, 1 & 2)
+
+// Footpaths run along block edges, 1 unit inside from road curbs
+// Road curbs are at ±3 from road center (road is 6 wide, curb at edge)
+// So footpath should be at road center ±4 (1 unit inside from curb)
+
+// Horizontal footpaths (run along X, at constant Z)
+// These go along the north/south edges of blocks
+// Z positions: at block boundaries, offset from roads
+
+// Road Z positions: -6, 0, 6 (and outer -12, 12 for transitions)
+// Footpath Z positions (inside blocks):
+// South of road at z=-6: z = -6 - 4 = -10 (1 unit inside from south curb at -9)
+// North of road at z=-6: z = -6 + 4 = -2 (1 unit inside from north curb at -3)
+// South of road at z=0: z = 0 - 4 = -4
+// North of road at z=0: z = 0 + 4 = 4
+// South of road at z=6: z = 6 - 4 = 2
+// North of road at z=6: z = 6 + 4 = 10
+
+const footpathZPositions = [-10, -2, -4, 4, 2, 10];
+
+// For each footpath Z, create segments along X between vertical roads
+// Vertical roads at X: -30, -18, -6, 6, 18, 30 (and outer -36, 36)
+// Footpath segments run from one vertical road to the next
+
+const roadXPositions = [-36, -30, -18, -6, 6, 18, 30, 36]; // including corners
+
+footpathZPositions.forEach(fz => {
+for (let i = 0; i < roadXPositions.length - 1; i++) {
+const x1 = roadXPositions[i];
+const x2 = roadXPositions[i + 1];
+const length = x2 - x1;
+const centerX = (x1 + x2) / 2;
+
+// Skip very short segments (corners)
+if (length < 5) continue;
+
+const path = new THREE.Mesh(
+new THREE.BoxGeometry(length, 0.12, 1.8), // 1.8 wide footpath
+footpathMaterial
+);
+path.position.set(centerX, 0.02, fz);
 path.receiveShadow = true;
-details.add(path);
+path.userData.isFootpath = true;
+scene.add(path);
+footpathMeshes.push(path);
+
+// Add curbs on both sides of footpath (optional, for visual separation)
+const curbNorth = new THREE.Mesh(
+new THREE.BoxGeometry(length, 0.15, 0.15),
+curbMaterial
+);
+curbNorth.position.set(centerX, 0.03, fz + 0.975);
+curbNorth.receiveShadow = true;
+scene.add(curbNorth);
+footpathMeshes.push(curbNorth);
+
+const curbSouth = curbNorth.clone();
+curbSouth.position.set(centerX, 0.03, fz - 0.975);
+scene.add(curbSouth);
+footpathMeshes.push(curbSouth);
 }
-scene.add(details);
+});
+
+// Vertical footpaths (run along Z, at constant X)
+// X positions (inside blocks, 1 unit from vertical road curbs):
+// Road X: -30, -18, -6, 6, 18, 30
+// Footpath X: -30 ± 4 = -34, -26; -18 ± 4 = -22, -14; -6 ± 4 = -10, -2; 6 ± 4 = 2, 10; 18 ± 4 = 14, 22; 30 ± 4 = 26, 34
+
+const footpathXPositions = [-34, -26, -22, -14, -10, -2, 2, 10, 14, 22, 26, 34];
+
+const roadZPositions = [-12, -6, 0, 6, 12]; // including outer transitions
+
+footpathXPositions.forEach(fx => {
+for (let i = 0; i < roadZPositions.length - 1; i++) {
+const z1 = roadZPositions[i];
+const z2 = roadZPositions[i + 1];
+const length = z2 - z1;
+const centerZ = (z1 + z2) / 2;
+
+if (length < 5) continue;
+
+const path = new THREE.Mesh(
+new THREE.BoxGeometry(1.8, 0.12, length),
+footpathMaterial
+);
+path.position.set(fx, 0.02, centerZ);
+path.receiveShadow = true;
+path.userData.isFootpath = true;
+scene.add(path);
+footpathMeshes.push(path);
+
+// Curbs on sides
+const curbEast = new THREE.Mesh(
+new THREE.BoxGeometry(0.15, 0.15, length),
+curbMaterial
+);
+curbEast.position.set(fx + 0.975, 0.03, centerZ);
+curbEast.receiveShadow = true;
+scene.add(curbEast);
+footpathMeshes.push(curbEast);
+
+const curbWest = curbEast.clone();
+curbWest.position.set(fx - 0.975, 0.03, centerZ);
+scene.add(curbWest);
+footpathMeshes.push(curbWest);
 }
+});
+
+updateLawnPathStatus();
+status.textContent = `Generated ${footpathMeshes.length} footpath segments (inside blocks)`;
+}
+
+function clearFootpaths() {
+footpathMeshes.forEach(path => scene.remove(path));
+footpathMeshes.length = 0;
+updateLawnPathStatus();
+status.textContent = 'Cleared all footpaths';
+}
+
+// Regenerate both
+document.getElementById('regenerateAll').onclick = () => {
+generateAllLawns();
+generateFootpaths();
+};
+
+document.getElementById('generateAllLawns').onclick = generateAllLawns;
+document.getElementById('clearAllLawns').onclick = clearAllLawns;
+document.getElementById('generateFootpaths').onclick = generateFootpaths;
+document.getElementById('clearFootpaths').onclick = clearFootpaths;
 
 // ========================================
 // STREETLAMPS
@@ -1136,7 +1445,7 @@ function removeAllLamps() {
 const lamps = scene.children.filter(o => o.userData.isStreetlamp);
 lamps.forEach(l => scene.remove(l));
 updateObjectCounts();
-status.textContent = 'Removed all lamps';
+status.textContent = 'Removed all streetlamps';
 }
 
 // ========================================
@@ -1265,7 +1574,7 @@ status.textContent = 'Removed preview character';
 // ========================================
 // SAVE / LOAD LAYOUT
 // ========================================
-const SAVE_KEY = 'ofd_city_editor_layout_v4';
+const SAVE_KEY = 'ofd_city_editor_layout_v5'; // v5 for lawns/footpaths
 
 function collectLayoutData() {
 const data = {
@@ -1274,6 +1583,8 @@ buildings: [],
 lamps: [],
 trees: [],
 carPark: null,
+lawns: [],
+footpaths: [],
 timestamp: Date.now()
 };
 
@@ -1305,6 +1616,20 @@ data.lamps.push({ x: o.position.x, z: o.position.z });
 data.trees.push({ x: o.position.x, z: o.position.z, scale: o.scale.x });
 } else if (o.userData.isCarPark) {
 data.carPark = { x: o.position.x, z: o.position.z };
+} else if (o.userData.isLawn) {
+data.lawns.push({
+x: o.position.x,
+z: o.position.z,
+rotation: o.rotation.y,
+buildingIndex: o.userData.buildingIndex
+});
+} else if (o.userData.isFootpath) {
+data.footpaths.push({
+x: o.position.x,
+z: o.position.z,
+rotation: o.rotation.y,
+scale: { x: o.scale.x, y: o.scale.y, z: o.scale.z }
+});
 }
 });
 
@@ -1347,17 +1672,55 @@ data.trees.forEach(t => addTree(t.x, t.z, t.scale || 1));
 }
 
 // Car park
-// Keep the parking lot at its new in-town default position.
+const existingCarPark = scene.children.find(o => o.userData.isCarPark);
+if (existingCarPark) scene.remove(existingCarPark);
+if (data.carPark) createCarPark();
+
+// Lawns
+clearAllLawns();
+if (data.lawns) {
+data.lawns.forEach(l => {
+const lawn = new THREE.Mesh(
+new THREE.BoxGeometry(5.5, 0.12, 2.5),
+lawnMaterial
+);
+lawn.position.set(l.x, 0.01, l.z);
+lawn.rotation.y = l.rotation || 0;
+lawn.receiveShadow = true;
+lawn.userData.isLawn = true;
+lawn.userData.buildingIndex = l.buildingIndex;
+scene.add(lawn);
+lawnMeshes.push(lawn);
+});
+}
+
+// Footpaths
+clearFootpaths();
+if (data.footpaths) {
+data.footpaths.forEach(f => {
+const path = new THREE.Mesh(
+new THREE.BoxGeometry(f.scale.x, f.scale.y, f.scale.z),
+footpathMaterial
+);
+path.position.set(f.x, f.y || 0.02, f.z);
+path.rotation.y = f.rotation || 0;
+path.receiveShadow = true;
+path.userData.isFootpath = true;
+scene.add(path);
+footpathMeshes.push(path);
+});
+}
 
 updateBuildingPosDisplay();
 updateObjectCounts();
 updateRoadCount();
+updateLawnPathStatus();
 }
 
 document.getElementById('saveLayout').onclick = () => {
 const data = collectLayoutData();
 localStorage.setItem(SAVE_KEY, JSON.stringify(data));
-status.textContent = `Saved layout: ${data.roads.length} roads, ${data.buildings.length} buildings, ${data.lamps.length} lamps, ${data.trees.length} trees`;
+status.textContent = `Saved layout: ${data.roads.length} roads, ${data.buildings.length} buildings, ${data.lamps.length} lamps, ${data.trees.length} trees, ${data.lawns.length} lawns, ${data.footpaths.length} footpath segments`;
 };
 
 document.getElementById('exportJSON').onclick = () => {
@@ -1510,7 +1873,7 @@ panel.classList.contains('hidden') ? 'Show panel' : 'Hide panel';
 // ========================================
 async function init() {
 status.textContent = 'Loading road assets...';
-await loadSavedRoads(); // Load original saved roads first
+await loadSavedRoads(); // Load original saved roads first (EXACT same coordinates)
 
 status.textContent = 'Loading building assets...';
 await loadBuildings();
@@ -1518,7 +1881,11 @@ await loadBuildings();
 status.textContent = 'Loading preview models...';
 await loadPreviewModels();
 
-status.textContent = `Ready. ${roadModels.length} roads, ${buildingEntries.length} buildings loaded.`;
+// Auto-generate lawns and footpaths
+generateAllLawns();
+generateFootpaths();
+
+status.textContent = `Ready. ${roadModels.length} roads, ${buildingEntries.length} buildings, ${lawnMeshes.length} lawns, ${footpathMeshes.length} footpath segments loaded.`;
 }
 
 init();
