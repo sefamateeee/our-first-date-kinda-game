@@ -63,7 +63,8 @@ function unitHip() {
   return ng;
 }
 
-export function buildFarTown(H) {
+export function buildFarTown(H, options = {}) {
+const includeHouses = options.houses !== false;
   const { ctx, L } = H;
   const r = ctx.rng('houses-far');
   const T = ctx.tex;
@@ -124,6 +125,10 @@ export function buildFarTown(H) {
         const ix = Math.round((x - R.x0) / cw), iz = Math.round((z - R.z0) / cd);
         if (ix % 5 === 2 || iz % 6 === 3) { if (r() < 0.12) items.tree.push([x + (r() - 0.5) * 6, z + (r() - 0.5) * 6, 2 + r() * 2.5]); continue; }
         if (z < -82 || skipRoad(x, z)) continue;
+        if (!includeHouses) {
+if (r() < 0.14) items.tree.push([x, z, 2.5 + r() * 2.5]);
+continue;
+}
         if (r() < 0.07) { items.tree.push([x, z, 3 + r() * 3]); items.tree.push([x + 3, z - 2, 2.5 + r() * 2]); continue; }
         const px = x + (r() - 0.5) * 2.4, pz = z + (r() - 0.5) * 2.2;
         const ry = (r() < 0.5 ? 0 : Math.PI / 2) + (r() - 0.5) * 0.12;
