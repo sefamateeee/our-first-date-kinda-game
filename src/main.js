@@ -344,6 +344,7 @@ const file = character === 'girl'
 
 return new Promise((resolve, reject) => {
 characterLoader.load(file, (gltf) => {
+gltf.scene.userData.animations = gltf.animations || [];
 characterCache.set(character, gltf.scene);
 resolve(gltf.scene);
 }, undefined, reject);
