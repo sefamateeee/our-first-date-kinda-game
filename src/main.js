@@ -241,7 +241,7 @@ return;
   if (SHOT) dt = 0;
   simT += dt;
   if (!SHOT) player.update(dt);
-  updateMultiplayer(now);
+  updateMultiplayer(now, dt);
   ctx.physics.refreshDynamic();
   stepUpdates(dt, simT);
   try { audio.update(camera, dt); } catch (e) { if (!audio.__err) { audio.__err = 1; console.error('audio', e); } }
@@ -454,6 +454,9 @@ y: player.pos.y,
 z: player.pos.z,
 rotation: player.yaw,
   character: selectedCharacter,
+  moving: Math.hypot(player.vel.x, player.vel.z) > 0.3,
+running: Math.hypot(player.vel.x, player.vel.z) > 0.3 &&
+(player.keys.has('ShiftLeft') || player.keys.has('ShiftRight')),
 updatedAt: Date.now()
 });
 
@@ -479,6 +482,8 @@ const remote = remotePlayers.get(id);
 remote.target.set(data.x || 0, data.y || 0, data.z || 0);
 remote.rotation = data.rotation || 0;
   updateRemoteCharacter(id, data.character);
+  remote.moving = data.moving === true;
+  remote.running = data.running === true;
 });
 
 for (const [id, remote] of remotePlayers) {
@@ -493,16 +498,22 @@ console.error('Multiplayer connection failed:', error);
 }
 }
 
-function updateMultiplayer(now) {
+function updateMultiplayer(now, dt) {
 if (networkReady && myPlayerRef && now - lastNetworkSend > 100) {
 lastNetworkSend = now;
-
+  
+const localMoving = Math.hypot(player.vel.x, player.vel.z) > 0.3;
+const localRunning = localMoving && (
+player.keys.has('ShiftLeft') || player.keys.has('ShiftRight')
+);
 set(myPlayerRef, {
 x: player.pos.x,
 y: player.pos.y,
 z: player.pos.z,
 rotation: player.yaw,
   character: selectedCharacter,
+  moving: localMoving,
+  running: LocalRunning,
 updatedAt: Date.now()
 }).catch((error) => console.error('Position update failed:', error));
 }
@@ -510,5 +521,12 @@ updatedAt: Date.now()
 for (const remote of remotePlayers.values()) {
 remote.group.position.lerp(remote.target, 0.25);
 remote.group.rotation.y = remote.rotation + Math.PI;
+
+if (remote.mixer) {
+remote.mixer.update(dt);
+}
+
+if (remote.playAnimation) {
+remote.playAnimation(remote.moving ? (remote.running ? 'run' : 'walk') : 'idle');
 }
 }
