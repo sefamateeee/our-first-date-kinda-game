@@ -209,6 +209,10 @@ function hudTick(t) {
 let started = false, last = performance.now(), fpsAcc = 0, fpsN = 0, fps = 0;
 function frame(now) {
   requestAnimationFrame(frame);
+  if (!started) {
+last = now;
+return;
+}
   let dt = Math.min(0.1, (now - last) / 1000); last = now;
   if (SHOT) dt = 0;
   simT += dt;
