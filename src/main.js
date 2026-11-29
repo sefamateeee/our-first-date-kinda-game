@@ -1,5 +1,7 @@
 // Bootstrap: renderer, sky, context, module build, batching, main loop, HUD.
 import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
 import * as L from './world/layout.js';
 import { createContext } from './core/ctx.js';
 import { createRenderPipeline } from './core/renderer.js';
@@ -328,6 +330,25 @@ main();
 // ------------------------------------------------------------------
 // MULTIPLAYER
 let lastNetworkSend = 0;
+const characterLoader = new GLTFLoader();
+const characterCache = new Map();
+
+function loadCharacterModel(character) {
+if (characterCache.has(character)) {
+return Promise.resolve(characterCache.get(character));
+}
+
+const file = character === 'girl'
+? './girl.glb.glb'
+: './boy.glb.glb';
+
+return new Promise((resolve, reject) => {
+characterLoader.load(file, (gltf) => {
+characterCache.set(character, gltf.scene);
+resolve(gltf.scene);
+}, undefined, reject);
+});
+}
 
 function createRemotePlayer(id) {
 const group = new THREE.Group();
