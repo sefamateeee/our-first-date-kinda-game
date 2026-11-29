@@ -14,6 +14,20 @@ function fsTriangle() {
 
 export function createRenderPipeline(renderer, quality) {
   const size = new THREE.Vector2();
+  // Lightweight renderer for iPads and other low-power devices.
+if (quality.name === 'low') {
+function setSize(w, h, pr) {
+size.set(Math.max(4, Math.floor(w * pr)), Math.max(4, Math.floor(h * pr)));
+}
+
+function render(scene, camera) {
+renderer.setRenderTarget(null);
+renderer.clear();
+renderer.render(scene, camera);
+}
+
+return { render, setSize, size };
+}
   const HF = THREE.HalfFloatType;
   const rtColor = new THREE.WebGLRenderTarget(4, 4, { type: HF, samples: quality.msaa ?? 4 });
   const rtND = new THREE.WebGLRenderTarget(4, 4, { type: HF, samples: 0, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });
