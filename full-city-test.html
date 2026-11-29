@@ -7,6 +7,28 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&family=Noto+Serif+JP:wght@700&family=Zen+Maru+Gothic:wght@500;700;900&family=Yusei+Magic&family=Yuji+Syuku&display=swap">
+  .character-choice {
+display: flex;
+justify-content: center;
+align-items: center;
+gap: 18px;
+font-size: 12px;
+letter-spacing: 1px;
+color: #d8c9a8;
+padding: 2px 0;
+}
+
+.character-choice label {
+display: flex;
+align-items: center;
+gap: 5px;
+cursor: pointer;
+}
+
+.character-choice input {
+accent-color: #d8c9a8;
+cursor: pointer;
+}
 <style>
   :root {
     --line: #ef9fbe; --line-deep: #d9718f; --ink: #33304a; --navy: #1f3a68; --paper: #fbf8f2; --sky: #9cc4ea;
@@ -89,6 +111,16 @@
       <div class="r">Auckland →<small>SK08 · Kasugano</small></div>
     </div>
     <div class="roma">Palanitina Ernah Iosefa</div>
+    <div class="character-choice">
+<label>
+<input type="radio" name="playerCharacter" value="boy" checked>
+Boy
+</label>
+<label>
+<input type="radio" name="playerCharacter" value="girl">
+Girl
+</label>
+</div>
     <div class="foot">
       <div>
         <div id="loadlabel">Loading…</div>
