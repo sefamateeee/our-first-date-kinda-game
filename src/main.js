@@ -270,6 +270,17 @@ return;
 startGame();
 }
 
+// CHARACTER SELECTION
+let selectedCharacter = localStorage.getItem('selectedCharacter') || 'boy';
+
+document.querySelectorAll('input[name="playerCharacter"]').forEach((option) => {
+option.checked = option.value === selectedCharacter;
+
+option.addEventListener('change', () => {
+selectedCharacter = option.value;
+localStorage.setItem('selectedCharacter', selectedCharacter);
+});
+});
 function startGame() {
 if (started) { player.requestLock(); return; }
 started = true;
@@ -358,6 +369,7 @@ x: player.pos.x,
 y: player.pos.y,
 z: player.pos.z,
 rotation: player.yaw,
+  character: selectedCharacter.
 updatedAt: Date.now()
 });
 
