@@ -533,3 +533,4 @@ if (remote.playAnimation) {
 remote.playAnimation(remote.moving ? (remote.running ? 'run' : 'walk') : 'idle');
 }
 }
+}
