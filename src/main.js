@@ -377,19 +377,69 @@ if (remote.character === chosen) return;
 
 try {
 const original = await loadCharacterModel(chosen);
+const clips = original.userData.animations || [];
 const model = cloneSkeleton(original);
+
+// Keep the original animation clips after cloning the model
+model.userData.animations = clips;
 
 model.scale.setScalar(1);
 model.position.set(0, 0, 0);
 
+const mixer = new THREE.AnimationMixer(model);
+const actions = {};
+
+function findClip(word) {
+return clips.find(clip =>
+(clip.name || '').toLowerCase().includes(word)
+);
+}
+
+const animationNames = {
+idle: findClip('idle'),
+walk: findClip('walk'),
+run: findClip('run')
+};
+
+for (const [name, clip] of Object.entries(animationNames)) {
+if (clip) actions[name] = mixer.clipAction(clip);
+}
+
+remote.mixer = mixer;
+remote.actions = actions;
+remote.currentAnimation = '';
+
+remote.playAnimation = function(name) {
+if (!actions[name]) {
+if (name === 'run' && actions.walk) name = 'walk';
+else if (name !== 'idle' && actions.idle) name = 'idle';
+else return;
+}
+
+if (remote.currentAnimation === name) return;
+
+const next = actions[name];
+
+if (remote.currentAnimation && actions[remote.currentAnimation]) {
+actions[remote.currentAnimation].fadeOut(0.18);
+}
+
+next.reset();
+next.fadeIn(0.18);
+next.play();
+
+remote.currentAnimation = name;
+};
+
 remote.group.clear();
 remote.group.add(model);
 remote.character = chosen;
+
+remote.playAnimation('idle');
+
 } catch (error) {
 console.error('Character model failed to load:', error);
 }
-}
-
 async function connectMultiplayer() {
 try {
 const result = await signInAnonymously(auth);
