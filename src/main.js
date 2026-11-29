@@ -350,22 +350,8 @@ resolve(gltf.scene);
 });
 }
 
-function createRemotePlayer(id) {
+function createRemotePlayer(id, character) {
 const group = new THREE.Group();
-
-const body = new THREE.Mesh(
-new THREE.CylinderGeometry(0.28, 0.32, 1.1, 8),
-new THREE.MeshStandardMaterial({ color: 0xe8a0b5 })
-);
-body.position.y = 0.85;
-group.add(body);
-
-const head = new THREE.Mesh(
-new THREE.SphereGeometry(0.28, 10, 8),
-new THREE.MeshStandardMaterial({ color: 0xffd8bd })
-);
-head.position.y = 1.55;
-group.add(head);
 
 group.position.set(0, 0, 0);
 scene.add(group);
@@ -373,8 +359,34 @@ scene.add(group);
 remotePlayers.set(id, {
 group,
 target: new THREE.Vector3(),
-rotation: 0
+rotation: 0,
+character: null
 });
+
+updateRemoteCharacter(id, character);
+}
+
+async function updateRemoteCharacter(id, character) {
+const remote = remotePlayers.get(id);
+if (!remote) return;
+
+const chosen = character === 'girl' ? 'girl' : 'boy';
+
+if (remote.character === chosen) return;
+
+try {
+const original = await loadCharacterModel(chosen);
+const model = cloneSkeleton(original);
+
+model.scale.setScalar(1);
+model.position.set(0, 0, 0);
+
+remote.group.clear();
+remote.group.add(model);
+remote.character = chosen;
+} catch (error) {
+console.error('Character model failed to load:', error);
+}
 }
 
 async function connectMultiplayer() {
@@ -409,12 +421,13 @@ if (id === myUID || !data) return;
 seen.add(id);
 
 if (!remotePlayers.has(id)) {
-createRemotePlayer(id);
+createRemotePlayer(id, data.character);
 }
 
 const remote = remotePlayers.get(id);
 remote.target.set(data.x || 0, data.y || 0, data.z || 0);
 remote.rotation = data.rotation || 0;
+  updateRemoteCharacter(id, data.character);
 });
 
 for (const [id, remote] of remotePlayers) {
