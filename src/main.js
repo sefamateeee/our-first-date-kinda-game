@@ -230,13 +230,31 @@ return;
 }
 
 function start() {
-  if (started) { player.requestLock(); return; }
-  started = true;
-  player.enabled = true;
-  document.body.classList.add('playing');
-  player.requestLock();
-  try { audio.start(); } catch (e) { console.warn(e); }
-  showToast(areaAt(player.pos.x, player.pos.z) || L.NAMES.shoppingStreet);
+if (started) { player.requestLock(); return; }
+
+const voice = document.getElementById('tinaVoice');
+
+if (voice && !voice.dataset.played) {
+voice.dataset.played = 'true';
+voice.currentTime = 0;
+
+voice.onended = () => startGame();
+
+voice.play().catch(() => startGame());
+return;
+}
+
+startGame();
+}
+
+function startGame() {
+if (started) { player.requestLock(); return; }
+started = true;
+player.enabled = true;
+document.body.classList.add('playing');
+player.requestLock();
+try { audio.start(); } catch (e) { console.warn(e); }
+showToast(areaAt(player.pos.x, player.pos.z) || L.NAMES.shoppingStreet);
 }
 
 async function main() {
