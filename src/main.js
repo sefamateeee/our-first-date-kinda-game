@@ -8,6 +8,28 @@ import { Player } from './core/player.js';
 import { batchStatic } from './core/batch.js';
 import { batchStatic as batchStatic2 } from './core/batch2.js';
 import { createAudio } from './core/audio.js';
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.0.1/firebase-app.js';
+import { getAuth, signInAnonymously } from 'https://www.gstatic.com/firebasejs/11.0.1/firebase-auth.js';
+import { getDatabase, ref, set, onValue, onDisconnect } from 'https://www.gstatic.com/firebasejs/11.0.1/firebase-database.js';
+const firebaseConfig = {
+apiKey: "AIzaSyCIkwXfeAfEZrG1kE0myW8BIRXNq5gOnpE",
+authDomain: "our-first-date-kinda-game.firebaseapp.com",
+databaseURL: "https://our-first-date-kinda-game-default-rtdb.asia-southeast1.firebasedatabase.app",
+projectId: "our-first-date-kinda-game",
+storageBucket: "our-first-date-kinda-game.firebasestorage.app",
+messagingSenderId: "176526649038",
+appId: "1:176526649038:web:3c6ab02491491e4e8e129f",
+measurementId: "G-49HR8VS7TV"
+};
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getDatabase(app);
+
+let myUID = null;
+let myPlayerRef = null;
+let networkReady = false;
+const remotePlayers = new Map();
 
 export const MODULES = [
   'environment', 'street', 'poles', 'railway', 'station', 'plaza', 'shopsA', 'shopsB', 'houses',
@@ -217,6 +239,7 @@ return;
   if (SHOT) dt = 0;
   simT += dt;
   if (!SHOT) player.update(dt);
+  updateMultiplayer(now);
   ctx.physics.refreshDynamic();
   stepUpdates(dt, simT);
   try { audio.update(camera, dt); } catch (e) { if (!audio.__err) { audio.__err = 1; console.error('audio', e); } }
@@ -250,6 +273,7 @@ startGame();
 function startGame() {
 if (started) { player.requestLock(); return; }
 started = true;
+  connectMultiplayer();
 player.enabled = true;
 document.body.classList.add('playing');
 player.requestLock();
@@ -290,3 +314,103 @@ async function main() {
   if (errors.length) console.warn('module errors', errors);
 }
 main();
+// ------------------------------------------------------------------
+// MULTIPLAYER
+let lastNetworkSend = 0;
+
+function createRemotePlayer(id) {
+const group = new THREE.Group();
+
+const body = new THREE.Mesh(
+new THREE.CylinderGeometry(0.28, 0.32, 1.1, 8),
+new THREE.MeshStandardMaterial({ color: 0xe8a0b5 })
+);
+body.position.y = 0.85;
+group.add(body);
+
+const head = new THREE.Mesh(
+new THREE.SphereGeometry(0.28, 10, 8),
+new THREE.MeshStandardMaterial({ color: 0xffd8bd })
+);
+head.position.y = 1.55;
+group.add(head);
+
+group.position.set(0, 0, 0);
+scene.add(group);
+
+remotePlayers.set(id, {
+group,
+target: new THREE.Vector3(),
+rotation: 0
+});
+}
+
+async function connectMultiplayer() {
+try {
+const result = await signInAnonymously(auth);
+myUID = result.user.uid;
+myPlayerRef = ref(db, 'players/' + myUID);
+
+await onDisconnect(myPlayerRef).remove();
+
+await set(myPlayerRef, {
+x: player.pos.x,
+y: player.pos.y,
+z: player.pos.z,
+rotation: player.yaw,
+updatedAt: Date.now()
+});
+
+networkReady = true;
+console.log('Multiplayer connected:', myUID);
+
+onValue(ref(db, 'players'), (snapshot) => {
+const seen = new Set();
+
+snapshot.forEach((child) => {
+const id = child.key;
+const data = child.val();
+
+if (id === myUID || !data) return;
+
+seen.add(id);
+
+if (!remotePlayers.has(id)) {
+createRemotePlayer(id);
+}
+
+const remote = remotePlayers.get(id);
+remote.target.set(data.x || 0, data.y || 0, data.z || 0);
+remote.rotation = data.rotation || 0;
+});
+
+for (const [id, remote] of remotePlayers) {
+if (!seen.has(id)) {
+scene.remove(remote.group);
+remotePlayers.delete(id);
+}
+}
+});
+} catch (error) {
+console.error('Multiplayer connection failed:', error);
+}
+}
+
+function updateMultiplayer(now) {
+if (networkReady && myPlayerRef && now - lastNetworkSend > 100) {
+lastNetworkSend = now;
+
+set(myPlayerRef, {
+x: player.pos.x,
+y: player.pos.y,
+z: player.pos.z,
+rotation: player.yaw,
+updatedAt: Date.now()
+}).catch((error) => console.error('Position update failed:', error));
+}
+
+for (const remote of remotePlayers.values()) {
+remote.group.position.lerp(remote.target, 0.25);
+remote.group.rotation.y = remote.rotation;
+}
+}
