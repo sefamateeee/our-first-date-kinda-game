@@ -320,7 +320,8 @@ export async function build(ctx) {
 
   // ================================================================== far town
   gb.flush(root, 'houses');
-  const far = buildFarTown(H);
+  const hideFarHouses = new URLSearchParams(location.search).has('noback');
+const far = buildFarTown(H, { houses: !hideFarHouses });
 
   // ================================================================== laundry (dynamic, swaying)
   H.laundry.build();
