@@ -39,7 +39,7 @@ petals: 0.6
 },
 low: {
 name: 'low',
-pixelRatio: Math.min(devicePixelRatio, 0.7),
+pixelRatio: Math.min(devicePixelRatio, 0.5),
 msaa: 0,
 shadowMap: 1024,
 shadowSize: 35,
@@ -54,7 +54,7 @@ if (SHOT) { quality.pixelRatio = 1; }
 // ------------------------------------------------------------------ renderer & scene
 const canvas = $('scene');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', stencil: false, preserveDrawingBuffer: SHOT });
-renderer.setPixelRatio(1);
+renderer.setPixelRatio(SHOT ? 1 : quality.pixelRatio);
 renderer.shadowMap.enabled = quality.name !== 'low';
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
