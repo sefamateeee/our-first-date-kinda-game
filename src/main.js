@@ -21,11 +21,32 @@ const $ = (id) => document.getElementById(id);
 
 const isTouch = matchMedia('(pointer: coarse)').matches;
 const QUALITY = {
-  high: { name: 'high', pixelRatio: Math.min(devicePixelRatio, 1.5), msaa: 4, shadowMap: 4096, shadowSize: 75, petals: 1.0 },
-  medium: { name: 'medium', pixelRatio: Math.min(devicePixelRatio, 1.0), msaa: 4, shadowMap: 2048, shadowSize: 60, petals: 0.6 },
-  low: { name: 'low', pixelRatio: Math.min(devicePixelRatio, 0.75), msaa: 0, shadowMap: 2048, shadowSize: 45, petals: 0.35 },
+high: {
+name: 'high',
+pixelRatio: Math.min(devicePixelRatio, 1.5),
+msaa: 4,
+shadowMap: 4096,
+shadowSize: 75,
+petals: 1.0
+},
+medium: {
+name: 'medium',
+pixelRatio: Math.min(devicePixelRatio, 1.0),
+msaa: 4,
+shadowMap: 2048,
+shadowSize: 60,
+petals: 0.6
+},
+low: {
+name: 'low',
+pixelRatio: Math.min(devicePixelRatio, 0.7),
+msaa: 0,
+shadowMap: 1024,
+shadowSize: 35,
+petals: 0.2
+},
 };
-let qName = params.get('q') || (() => { try { return localStorage.getItem('sakura.q'); } catch (e) { return null; } })() || (isTouch ? 'medium' : 'high');
+let qName = params.get('q') || (() => { try { return localStorage.getItem('sakura.q'); } catch (e) { return null; } })() || (isTouch ? 'low' : 'high');
 if (!QUALITY[qName]) qName = 'high';
 const quality = { ...QUALITY[qName] };
 if (SHOT) { quality.pixelRatio = 1; }
@@ -34,7 +55,7 @@ if (SHOT) { quality.pixelRatio = 1; }
 const canvas = $('scene');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', stencil: false, preserveDrawingBuffer: SHOT });
 renderer.setPixelRatio(1);
-renderer.shadowMap.enabled = true;
+renderer.shadowMap.enabled = quality.name !== 'low';
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.NoToneMapping;
