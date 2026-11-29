@@ -369,7 +369,7 @@ x: player.pos.x,
 y: player.pos.y,
 z: player.pos.z,
 rotation: player.yaw,
-  character: selectedCharacter.
+  character: selectedCharacter,
 updatedAt: Date.now()
 });
 
