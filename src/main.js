@@ -361,6 +361,8 @@ remotePlayers.set(id, {
 group,
 target: new THREE.Vector3(),
 rotation: 0,
+  moving: false,
+  running: false,
 character: null
 });
 
@@ -440,6 +442,7 @@ remote.playAnimation('idle');
 } catch (error) {
 console.error('Character model failed to load:', error);
 }
+}
 async function connectMultiplayer() {
 try {
 const result = await signInAnonymously(auth);
@@ -513,7 +516,7 @@ z: player.pos.z,
 rotation: player.yaw,
   character: selectedCharacter,
   moving: localMoving,
-  running: LocalRunning,
+  running: localRunning,
 updatedAt: Date.now()
 }).catch((error) => console.error('Position update failed:', error));
 }
