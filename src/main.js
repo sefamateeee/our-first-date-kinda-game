@@ -417,6 +417,7 @@ x: player.pos.x,
 y: player.pos.y,
 z: player.pos.z,
 rotation: player.yaw,
+  character: selectedCharacter,
 updatedAt: Date.now()
 }).catch((error) => console.error('Position update failed:', error));
 }
