@@ -458,6 +458,6 @@ updatedAt: Date.now()
 
 for (const remote of remotePlayers.values()) {
 remote.group.position.lerp(remote.target, 0.25);
-remote.group.rotation.y = remote.rotation;
+remote.group.rotation.y = remote.rotation + Math.PI;
 }
 }
