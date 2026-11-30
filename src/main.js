@@ -489,7 +489,12 @@ reject
 );
 });
 
-const danceClip = danceFbx.animations[0];
+const danceClip = danceFbx.animations.find(clip =>
+clip.name.includes('Retarget')
+);
+
+console.log('DANCE CLIP FOUND:', danceClip);
+
 
 const characterBones = [];
 model.traverse(object => {
