@@ -515,8 +515,38 @@ export function makeCast(ctx) {
     const heads = hs.map(o => new THREE.Vector3(o.x, o.y + 1.45, o.z));
     // conversation script (period 12 s): speaker index per slot, laugh moments
     const slots = [0, 0, 1, 1, 2, 0, 1, 2, 2, 1, 0, 1];
+    const tinaTestVoice = new Audio(
+new URL('../../../npc-test.mp3..mp3', import.meta.url)
+);
+tinaTestVoice.preload = 'auto';
+    const startButton = document.getElementById('go');
+
+if (startButton) {
+startButton.addEventListener('click', () => {
+tinaTestVoice.muted = true;
+
+tinaTestVoice.play().then(() => {
+tinaTestVoice.pause();
+tinaTestVoice.currentTime = 0;
+tinaTestVoice.muted = false;
+}).catch(err => {
+tinaTestVoice.muted = false;
+console.warn('Tina voice unlock failed:', err);
+});
+}, { once: true });
+}
+let previousSlot = -1;
     actors.push({ h: hs[0].h, update(t, dt) {
       const slot = Math.floor(t % 12), speaker = slots[slot];
+      if (slot !== previousSlot) {
+if (slot === 5 && (tinaTestVoice.paused || tinaTestVoice.ended)) {
+tinaTestVoice.currentTime = 0;
+tinaTestVoice.play().catch(err => {
+console.warn('Tina voice playback failed:', err);
+});
+}
+previousSlot = slot;
+}
       const laugh = smooth(7.6, 7.9, t % 12) * (1 - smooth(9.0, 9.6, t % 12));
       hs.forEach((o, i) => {
         const { h, d } = o;
