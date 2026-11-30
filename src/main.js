@@ -256,9 +256,11 @@ player.touchMove.length() > 0.95
 
 const animation = !moving ? 'idle' : running ? 'run' : 'walk';
 
+if (localAvatar.userData.playAnimation && localAvatar.userData.mixer) {
 localAvatar.userData.playAnimation(animation);
 localAvatar.userData.mixer.update(dt);
 }
+
   updateMultiplayer(now, dt);
   ctx.physics.refreshDynamic();
   stepUpdates(dt, simT);
