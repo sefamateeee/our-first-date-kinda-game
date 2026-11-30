@@ -335,6 +335,10 @@ async function main() {
   addEventListener('keydown', (e) => {
     if (e.code === 'Enter' && !started) start();
     if (!started) return;
+    if (e.code === 'KeyB') {
+localAvatar?.userData.playDance?.();
+}
+
     if (e.code === 'KeyH') document.body.classList.toggle('noui');
     if (e.code === 'KeyM') { audio.muted = !audio.muted; const b = $('mute'); if (b) b.setAttribute('aria-pressed', String(audio.muted)); }
     if (e.code === 'KeyR') player.setPose(L.HERO.x, L.HERO.z, L.HERO.yaw, L.HERO.pitch);
@@ -479,6 +483,7 @@ scene.add(localAvatar);
 
 model.position.set(0, 0, 0);
 model.scale.setScalar(1);
+  let danceClip = null;
   try {
 const danceFbx = await new Promise((resolve, reject) => {
 new FBXLoader().load(
@@ -489,7 +494,7 @@ reject
 );
 });
 
-const danceClip = danceFbx.animations.find(clip =>
+danceClip = danceFbx.animations.find(clip =>
 clip.name.includes('Retarget')
 );
 
@@ -526,13 +531,19 @@ const clip = clips.find(animation =>
 if (clip) {
 actions[name] = mixer.clipAction(clip);
 }
+  if (danceClip) {
+actions.dance = mixer.clipAction(danceClip);
+console.log('DANCE ACTION READY!');
+}
 }
 
 localAvatar.userData.mixer = mixer;
 localAvatar.userData.actions = actions;
 localAvatar.userData.currentAnimation = '';
+  localAvatar.userData.isDancing = false;
 
 localAvatar.userData.playAnimation = function(name) {
+  if (this.isDancing && name !== 'dance') return;
 if (!actions[name] || this.currentAnimation === name) return;
 
 const previous = actions[this.currentAnimation];
@@ -545,6 +556,31 @@ next.fadeIn(0.2);
 next.play();
 
 this.currentAnimation = name;
+};
+  localAvatar.userData.playDance = function() {
+const dance = actions.dance;
+if (!dance || this.isDancing) return;
+
+const previous = actions[this.currentAnimation];
+if (previous) previous.fadeOut(0.2);
+
+this.isDancing = true;
+this.currentAnimation = 'dance';
+
+dance.reset();
+dance.setLoop(THREE.LoopOnce, 1);
+dance.clampWhenFinished = true;
+dance.fadeIn(0.2);
+dance.play();
+
+const finishDance = () => {
+this.isDancing = false;
+this.currentAnimation = '';
+dance.fadeOut(0.2);
+this.playAnimation('idle');
+};
+
+mixer.addEventListener('finished', finishDance);
 };
 
 localAvatar.userData.playAnimation('idle');
