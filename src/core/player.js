@@ -18,6 +18,7 @@ export class Player {
 this.cameraDistance = 5;
 this.cameraMinDistance = 2;
 this.cameraMaxDistance = 12;
+    this.thirdPerson = true;
     this.keys = new Set();
     this.bob = 0; this.smoothY = null;
     this.look = { dx: 0, dy: 0 };
@@ -126,7 +127,7 @@ return;
     this.yaw = yawDeg * DEG; this.pitch = pitchDeg * DEG; this.vy = 0; this.smoothY = null;
     this.applyCamera(0);
   }
-this.thirdPerson = true;
+
   update(dt) {
     dt = Math.min(dt, 0.05);
     const sens = 0.0022;
