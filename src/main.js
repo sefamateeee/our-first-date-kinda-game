@@ -241,6 +241,22 @@ return;
   if (SHOT) dt = 0;
   simT += dt;
   if (!SHOT) player.update(dt);
+  if (localAvatar) {
+localAvatar.position.copy(player.pos);
+localAvatar.rotation.y = player.yaw + Math.PI;
+
+const moving = Math.hypot(player.vel.x, player.vel.z) > 0.3;
+const running = moving && (
+player.keys.has('ShiftLeft') ||
+player.keys.has('ShiftRight') ||
+player.touchMove.length() > 0.95
+);
+
+const animation = !moving ? 'idle' : running ? 'run' : 'walk';
+
+localAvatar.userData.playAnimation(animation);
+localAvatar.userData.mixer.update(dt);
+}
   updateMultiplayer(now, dt);
   ctx.physics.refreshDynamic();
   stepUpdates(dt, simT);
@@ -286,6 +302,7 @@ localStorage.setItem('selectedCharacter', selectedCharacter);
 function startGame() {
 if (started) { player.requestLock(); return; }
 started = true;
+  createLocalPlayerCharacter();
   connectMultiplayer();
 player.enabled = true;
 document.body.classList.add('playing');
@@ -443,6 +460,61 @@ remote.playAnimation('idle');
 console.error('Character model failed to load:', error);
 }
 }
+let localAvatar = null;
+
+async function createLocalPlayerCharacter() {
+try {
+const original = await loadCharacterModel(selectedCharacter);
+const model = cloneSkeleton(original);
+
+localAvatar = new THREE.Group();
+localAvatar.add(model);
+scene.add(localAvatar);
+
+model.position.set(0, 0, 0);
+model.scale.setScalar(1);
+
+const clips = original.userData.animations || [];
+const mixer = new THREE.AnimationMixer(model);
+const actions = {};
+
+for (const name of ['idle', 'walk', 'run']) {
+const clip = clips.find(animation =>
+(animation.name || '').toLowerCase().includes(name)
+);
+
+if (clip) {
+actions[name] = mixer.clipAction(clip);
+}
+}
+
+localAvatar.userData.mixer = mixer;
+localAvatar.userData.actions = actions;
+localAvatar.userData.currentAnimation = '';
+
+localAvatar.userData.playAnimation = function(name) {
+if (!actions[name] || this.userData.currentAnimation === name) return;
+
+const previous = actions[this.userData.currentAnimation];
+const next = actions[name];
+
+if (previous) previous.fadeOut(0.2);
+
+next.reset();
+next.fadeIn(0.2);
+next.play();
+
+this.userData.currentAnimation = name;
+};
+
+localAvatar.userData.playAnimation('idle');
+
+console.log('Local character loaded with animations:', Object.keys(actions));
+} catch (error) {
+console.error('Local character failed to load:', error);
+}
+}
+
 async function connectMultiplayer() {
 try {
 const result = await signInAnonymously(auth);
