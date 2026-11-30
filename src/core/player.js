@@ -30,7 +30,7 @@ this.cameraMaxDistance = 12;
   _bind() {
     const d = this.dom;
     d.addEventListener('wheel', (e) => {
-if (!this.thirdPerson) return;
+
 
 e.preventDefault();
 
