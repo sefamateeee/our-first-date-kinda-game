@@ -406,7 +406,7 @@ model.userData.animations = clips;
 
 model.scale.setScalar(1);
 model.position.set(0, 0, 0);
-  try {
+   try {
 const danceFbx = await new Promise((resolve, reject) => {
 new FBXLoader().load(
 './boy_dance.fbx',
@@ -433,6 +433,7 @@ characterBones: characterBones
 } catch (error) {
 console.error('DANCE FBX FAILED TO LOAD:', error);
 }
+ 
 
 const mixer = new THREE.AnimationMixer(model);
 const actions = {};
