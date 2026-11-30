@@ -482,7 +482,7 @@ model.scale.setScalar(1);
   try {
 const danceFbx = await new Promise((resolve, reject) => {
 new FBXLoader().load(
-'./boy_dance_test.fbx',
+'./boy_dance.fbx',
 resolve,
 undefined,
 reject
