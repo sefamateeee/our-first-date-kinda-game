@@ -495,10 +495,12 @@ if (object.isBone) characterBones.push(object.name);
 });
 
 console.log('DANCE FBX TEST:', {
-clips: danceFbx.animations.map(clip => clip.name),
-duration: danceClip?.duration,
-trackCount: danceClip?.tracks.length,
-sampleTracks: danceClip?.tracks.slice(0, 10).map(track => track.name),
+clips: danceFbx.animations.map(clip => ({
+name: clip.name,
+duration: clip.duration,
+trackCount: clip.tracks.length,
+sampleTracks: clip.tracks.slice(0, 6).map(track => track.name)
+})),
 characterBones: characterBones
 });
 } catch (error) {
