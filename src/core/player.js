@@ -18,7 +18,7 @@ export class Player {
 this.cameraDistance = 0;
 this.cameraMinDistance = 0;
 this.cameraMaxDistance = 12;
-    this.thirdPerson = true;
+    this.thirdPerson = false;
     this.keys = new Set();
     this.bob = 0; this.smoothY = null;
     this.look = { dx: 0, dy: 0 };
