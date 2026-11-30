@@ -126,7 +126,7 @@ return;
     this.yaw = yawDeg * DEG; this.pitch = pitchDeg * DEG; this.vy = 0; this.smoothY = null;
     this.applyCamera(0);
   }
-this.thirdperson = true;
+this.thirdPerson = true;
   update(dt) {
     dt = Math.min(dt, 0.05);
     const sens = 0.0022;
