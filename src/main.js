@@ -244,6 +244,7 @@ return;
   if (localAvatar) {
 localAvatar.position.copy(player.pos);
 localAvatar.rotation.y = player.yaw + Math.PI;
+    localAvatar.visible = player.cameraDisatance > 0.6;
 
 const moving = Math.hypot(player.vel.x, player.vel.z) > 0.3;
 const running = moving && (
