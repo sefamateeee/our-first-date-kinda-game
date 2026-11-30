@@ -406,6 +406,33 @@ model.userData.animations = clips;
 
 model.scale.setScalar(1);
 model.position.set(0, 0, 0);
+  try {
+const danceFbx = await new Promise((resolve, reject) => {
+new FBXLoader().load(
+'./boy_dance.fbx',
+resolve,
+undefined,
+reject
+);
+});
+
+const danceClip = danceFbx.animations[0];
+
+const characterBones = [];
+model.traverse(object => {
+if (object.isBone) characterBones.push(object.name);
+});
+
+console.log('DANCE FBX TEST:', {
+clips: danceFbx.animations.map(clip => clip.name),
+duration: danceClip?.duration,
+trackCount: danceClip?.tracks.length,
+sampleTracks: danceClip?.tracks.slice(0, 10).map(track => track.name),
+characterBones: characterBones
+});
+} catch (error) {
+console.error('DANCE FBX FAILED TO LOAD:', error);
+}
 
 const mixer = new THREE.AnimationMixer(model);
 const actions = {};
