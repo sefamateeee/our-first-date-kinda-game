@@ -15,6 +15,9 @@ export class Player {
     this.eye = 1.52; this.radius = 0.3; this.height = 1.7;
     this.walk = 3.1; this.run = 6.4;
     this.fly = false; this.enabled = false; this.onGround = true;
+this.cameraDistance = 5;
+this.cameraMinDistance = 2;
+this.cameraMaxDistance = 12;
     this.keys = new Set();
     this.bob = 0; this.smoothY = null;
     this.look = { dx: 0, dy: 0 };
@@ -25,6 +28,17 @@ export class Player {
 
   _bind() {
     const d = this.dom;
+    d.addEventListener('wheel', (e) => {
+if (!this.thirdPerson) return;
+
+e.preventDefault();
+
+this.cameraDistance = THREE.MathUtils.clamp(
+this.cameraDistance + e.deltaY * 0.005,
+this.cameraMinDistance,
+this.cameraMaxDistance
+);
+}, { passive: false });
     addEventListener('keydown', (e) => {
       if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT')) return;
       this.keys.add(e.code);
@@ -44,11 +58,49 @@ export class Player {
     });
     // touch: left half = move stick, right half = look
     const touches = new Map();
-    d.addEventListener('touchstart', (e) => {
+    let pinchStartDistance = 0;
+    let pinchStartZoom = this.cameraDistance;
+
+  d.addEventListener('touchstart', (e) => {
       for (const t of e.changedTouches) touches.set(t.identifier, { x0: t.clientX, y0: t.clientY, x: t.clientX, y: t.clientY, left: t.clientX < innerWidth * 0.45 });
+    if (touches.size === 2) {
+const pair = [...touches.values()];
+pinchStartDistance = Math.hypot(
+pair[0].x - pair[1].x,
+pair[0].y - pair[1].y
+);
+pinchStartZoom = this.cameraDistance;
+}
       e.preventDefault();
     }, { passive: false });
     d.addEventListener('touchmove', (e) => {
+      if (touches.size === 2) {
+const pair = [...touches.values()];
+
+const currentDistance = Math.hypot(
+pair[0].x - pair[1].x,
+pair[0].y - pair[1].y
+);
+
+if (pinchStartDistance > 0) {
+this.cameraDistance = THREE.MathUtils.clamp(
+pinchStartZoom * pinchStartDistance / currentDistance,
+this.cameraMinDistance,
+this.cameraMaxDistance
+);
+}
+
+for (const t of e.changedTouches) {
+const s = touches.get(t.identifier);
+if (s) {
+s.x = t.clientX;
+s.y = t.clientY;
+}
+}
+
+e.preventDefault();
+return;
+}
       for (const t of e.changedTouches) {
         const s = touches.get(t.identifier); if (!s) continue;
         if (s.left) { this.touchMove.set((t.clientX - s.x0) / 60, (t.clientY - s.y0) / 60).clampLength(0, 1); }
@@ -58,6 +110,9 @@ export class Player {
       e.preventDefault();
     }, { passive: false });
     const end = (e) => { for (const t of e.changedTouches) { const s = touches.get(t.identifier); if (s && s.left) this.touchMove.set(0, 0); touches.delete(t.identifier); } };
+    if (touches.size <= 2) {
+      pinchStartDistance = 0;
+    }
     d.addEventListener('touchend', end); d.addEventListener('touchcancel', end);
   }
 
@@ -71,7 +126,7 @@ export class Player {
     this.yaw = yawDeg * DEG; this.pitch = pitchDeg * DEG; this.vy = 0; this.smoothY = null;
     this.applyCamera(0);
   }
-
+this.thirdperson = true;
   update(dt) {
     dt = Math.min(dt, 0.05);
     const sens = 0.0022;
@@ -131,14 +186,33 @@ export class Player {
   }
 
   applyCamera(dt) {
-    const sp = Math.hypot(this.vel.x, this.vel.z);
-    if (this.onGround && sp > 0.3) this.bob += dt * sp * 2.1; else this.bob *= 0.9;
-    const bobY = this.fly ? 0 : Math.sin(this.bob * 2) * 0.022 * Math.min(1, sp / 3);
-    const eyeY = this.pos.y + this.eye;
-    if (this.smoothY === null || this.fly) this.smoothY = eyeY;
-    else this.smoothY += (eyeY - this.smoothY) * Math.min(1, dt * 14);
-    if (Math.abs(this.smoothY - eyeY) > 1.2) this.smoothY = eyeY;
-    this.camera.position.set(this.pos.x, this.smoothY + bobY, this.pos.z);
-    this.camera.rotation.set(this.pitch, this.yaw, Math.sin(this.bob) * 0.0025 * Math.min(1, sp / 3), 'YXZ');
-  }
+const sp = Math.hypot(this.vel.x, this.vel.z);
+
+if (this.onGround && sp > 0.3) this.bob += dt * sp * 2.1;
+else this.bob *= 0.9;
+
+const bobY = this.fly ? 0 : Math.sin(this.bob * 2) * 0.022 * Math.min(1, sp / 3);
+const eyeY = this.pos.y + this.eye;
+
+if (this.smoothY === null || this.fly) this.smoothY = eyeY;
+else this.smoothY += (eyeY - this.smoothY) * Math.min(1, dt * 14);
+
+if (Math.abs(this.smoothY - eyeY) > 1.2) this.smoothY = eyeY;
+
+const distance = this.cameraDistance;
+const horizontalDistance = distance * Math.cos(this.pitch);
+
+this.camera.position.set(
+this.pos.x + Math.sin(this.yaw) * horizontalDistance,
+this.smoothY - Math.sin(this.pitch) * distance,
+this.pos.z + Math.cos(this.yaw) * horizontalDistance
+);
+
+this.camera.rotation.set(
+this.pitch,
+this.yaw,
+0,
+'YXZ'
+);
 }
+
