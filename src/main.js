@@ -493,9 +493,9 @@ localAvatar.userData.actions = actions;
 localAvatar.userData.currentAnimation = '';
 
 localAvatar.userData.playAnimation = function(name) {
-if (!actions[name] || this.userData.currentAnimation === name) return;
+if (!actions[name] || this.currentAnimation === name) return;
 
-const previous = actions[this.userData.currentAnimation];
+const previous = actions[this.currentAnimation];
 const next = actions[name];
 
 if (previous) previous.fadeOut(0.2);
@@ -504,7 +504,7 @@ next.reset();
 next.fadeIn(0.2);
 next.play();
 
-this.userData.currentAnimation = name;
+this.currentAnimation = name;
 };
 
 localAvatar.userData.playAnimation('idle');
