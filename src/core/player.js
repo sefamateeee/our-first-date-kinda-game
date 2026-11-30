@@ -15,8 +15,8 @@ export class Player {
     this.eye = 1.52; this.radius = 0.3; this.height = 1.7;
     this.walk = 3.1; this.run = 6.4;
     this.fly = false; this.enabled = false; this.onGround = true;
-this.cameraDistance = 5;
-this.cameraMinDistance = 2;
+this.cameraDistance = 0;
+this.cameraMinDistance = 0;
 this.cameraMaxDistance = 12;
     this.thirdPerson = true;
     this.keys = new Set();
@@ -39,6 +39,7 @@ this.cameraDistance + e.deltaY * 0.005,
 this.cameraMinDistance,
 this.cameraMaxDistance
 );
+      this.thirdPerson = this.cameraDisatance > 0.6;
 }, { passive: false });
     addEventListener('keydown', (e) => {
       if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT')) return;
