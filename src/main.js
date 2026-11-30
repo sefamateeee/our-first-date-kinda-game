@@ -1,6 +1,7 @@
 // Bootstrap: renderer, sky, context, module build, batching, main loop, HUD.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { FBXLoader } from 'three/addons/loader/FBXLoader.js';
 import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
 import * as L from './world/layout.js';
 import { createContext } from './core/ctx.js';
