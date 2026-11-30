@@ -537,7 +537,7 @@ console.warn('Tina voice unlock failed:', err);
 }
 let previousSlot = -1;
     let lastTinaVoiceAt = 0;
-    const tinaVoiceCooldown = 90_000;
+    const tinaVoiceCooldown = 30_000;
     actors.push({ h: hs[0].h, update(t, dt) {
       const slot = Math.floor(t % 12), speaker = slots[slot];
       if (slot !== previousSlot) {
