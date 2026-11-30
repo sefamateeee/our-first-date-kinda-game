@@ -174,10 +174,10 @@ export function buildKonbini(ctx, C) {
   };
   const bandLogo = (g, w, h) => {
     bandStripes(g, w, h);
-    U.text(g, 'HIDAMARI MART', w * 0.5, h * 0.14, h * 0.19, F.en, '#f6f3ea', { weight: 900 });
+    U.text(g, 'Ernahs Shopping Centre', w * 0.5, h * 0.14, h * 0.19, F.en, '#f6f3ea', { weight: 900 });
     const s = h * 0.56;
     logo(g, w * 0.08, h * 0.35, s);
-    U.text(g, 'ひだまりマート', w * 0.58, h * 0.64, h * 0.46, F.round, TEAL_D, { weight: 900, maxW: w * 0.72 });
+    U.text(g, 'Iosefa Mart', w * 0.58, h * 0.64, h * 0.46, F.round, TEAL_D, { weight: 900, maxW: w * 0.72 });
   };
   const band24 = (g, w, h) => {
     bandStripes(g, w, h);
