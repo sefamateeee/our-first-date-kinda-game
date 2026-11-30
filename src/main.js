@@ -531,10 +531,11 @@ const clip = clips.find(animation =>
 if (clip) {
 actions[name] = mixer.clipAction(clip);
 }
-  if (danceClip) {
+}
+
+if (danceClip) {
 actions.dance = mixer.clipAction(danceClip);
 console.log('DANCE ACTION READY!');
-}
 }
 
 localAvatar.userData.mixer = mixer;
@@ -573,7 +574,11 @@ dance.clampWhenFinished = true;
 dance.fadeIn(0.2);
 dance.play();
 
-const finishDance = () => {
+const finishDance = (event) => {
+if (event.action !== dance) return;
+
+mixer.removeEventListener('finished', finishDance);
+
 this.isDancing = false;
 this.currentAnimation = '';
 dance.fadeOut(0.2);
