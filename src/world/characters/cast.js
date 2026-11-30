@@ -541,7 +541,12 @@ let previousSlot = -1;
     actors.push({ h: hs[0].h, update(t, dt) {
       const slot = Math.floor(t % 12), speaker = slots[slot];
       if (slot !== previousSlot) {
-if (slot === 5 && (tinaTestVoice.paused || tinaTestVoice.ended)) {
+if (
+slot === 5 &&
+(tinaTestVoice.paused || tinaTestVoice.ended) &&
+Date.now() - lastTinaVoiceAt >= tinaVoiceCooldown
+) {
+lastTinaVoiceAt = Date.now();
 tinaTestVoice.currentTime = 0;
 tinaTestVoice.play().catch(err => {
 console.warn('Tina voice playback failed:', err);
