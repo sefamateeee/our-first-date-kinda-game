@@ -498,8 +498,13 @@ danceClip = danceFbx.animations.find(clip =>
 clip.name.includes('Retarget')
 );
 
-console.log('DANCE CLIP FOUND:', danceClip);
+if (danceClip) {
+danceClip.tracks = danceClip.tracks.filter(track =>
+!track.name.endsWith('.scale')
+);
+}
 
+console.log('DANCE CLIP FOUND:', danceClip);
 
 const characterBones = [];
 model.traverse(object => {
@@ -544,7 +549,12 @@ localAvatar.userData.currentAnimation = '';
   localAvatar.userData.isDancing = false;
 
 localAvatar.userData.playAnimation = function(name) {
-  if (this.isDancing && name !== 'dance') return;
+if (this.isDancing) {
+if (name === 'idle' || name === 'dance') return;
+
+this.isDancing = false;
+}
+
 if (!actions[name] || this.currentAnimation === name) return;
 
 const previous = actions[this.currentAnimation];
@@ -558,7 +568,7 @@ next.play();
 
 this.currentAnimation = name;
 };
-  localAvatar.userData.playDance = function() {
+localAvatar.userData.playDance = function() {
 const dance = actions.dance;
 if (!dance || this.isDancing) return;
 
@@ -569,24 +579,12 @@ this.isDancing = true;
 this.currentAnimation = 'dance';
 
 dance.reset();
-dance.setLoop(THREE.LoopOnce, 1);
-dance.clampWhenFinished = true;
+dance.setLoop(THREE.LoopRepeat, Infinity);
+dance.clampWhenFinished = false;
 dance.fadeIn(0.2);
 dance.play();
-
-const finishDance = (event) => {
-if (event.action !== dance) return;
-
-mixer.removeEventListener('finished', finishDance);
-
-this.isDancing = false;
-this.currentAnimation = '';
-dance.fadeOut(0.2);
-this.playAnimation('idle');
 };
 
-mixer.addEventListener('finished', finishDance);
-};
 
 localAvatar.userData.playAnimation('idle');
 
