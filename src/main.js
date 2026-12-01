@@ -726,6 +726,69 @@ next.clampWhenFinished = false;
 next.fadeIn(0.2);
 next.play();
 };
+  window.previewEmoteClip = async function(name, index) {
+const file = emoteFiles[name];
+
+if (!file) {
+console.error('Unknown emote:', name);
+return;
+}
+
+try {
+const fbx = await new Promise((resolve, reject) => {
+new FBXLoader().load(file, resolve, undefined, reject);
+});
+
+console.log('CLIPS IN', name, fbx.animations.map((clip, i) => ({
+index: i,
+name: clip.name,
+duration: clip.duration
+})));
+
+const originalClip = fbx.animations[index];
+
+if (!originalClip) {
+console.error('No clip at index:', index);
+return;
+}
+
+const clip = originalClip.clone();
+
+clip.tracks = clip.tracks.filter(track =>
+!track.name.endsWith('.scale')
+);
+
+mixer.stopAllAction();
+
+const action = mixer.clipAction(clip);
+
+localAvatar.userData.isDancing = true;
+localAvatar.userData.currentAnimation = 'preview';
+localAvatar.userData.currentEmote = 'preview';
+
+action.reset();
+action.setLoop(THREE.LoopRepeat, Infinity);
+action.clampWhenFinished = false;
+action.play();
+
+console.log('NOW PREVIEWING:', name, 'INDEX:', index, 'CLIP:', clip.name);
+
+} catch (error) {
+console.error('PREVIEW FAILED:', error);
+}
+};
+
+window.stopEmotePreview = function() {
+mixer.stopAllAction();
+
+localAvatar.userData.isDancing = false;
+localAvatar.userData.currentAnimation = null;
+localAvatar.userData.currentEmote = null;
+
+localAvatar.userData.playAnimation('idle');
+
+console.log('EMOTE PREVIEW STOPPED');
+};
   console.log('===== SCANNING ALL EMOTES =====');
 
 Promise.all(
