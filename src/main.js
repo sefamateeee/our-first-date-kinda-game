@@ -335,9 +335,16 @@ async function main() {
   addEventListener('keydown', (e) => {
     if (e.code === 'Enter' && !started) start();
     if (!started) return;
-    if (e.code === 'KeyB') {
-localAvatar?.userData.playDance?.();
+   if (e.code === 'KeyB' && !e.repeat) {
+e.preventDefault();
+
+if (document.pointerLockElement) {
+document.exitPointerLock();
 }
+
+openEmoteWheel();
+}
+
 
     if (e.code === 'KeyH') document.body.classList.toggle('noui');
     if (e.code === 'KeyM') { audio.muted = !audio.muted; const b = $('mute'); if (b) b.setAttribute('aria-pressed', String(audio.muted)); }
@@ -345,6 +352,17 @@ localAvatar?.userData.playDance?.();
     if (e.code === 'Backquote') { const s = $('stats'); if (s) s.hidden = !s.hidden; }
     const v = VIEWS[e.code]; if (v) { player.fly = false; player.setPose(v.x, v.z, v.yaw, v.pitch); }
   });
+  addEventListener('keyup', (e) => {
+if (e.code === 'KeyB') {
+closeEmoteWheel();
+}
+});
+
+addEventListener('mousemove', (e) => {
+if (emoteWheelOpen) {
+updateEmoteSelection(e.clientX, e.clientY);
+}
+});
   const q = $('quality');
   if (q) { q.value = qName; q.addEventListener('change', () => { try { localStorage.setItem('sakura.q', q.value); } catch (e) {} location.reload(); }); }
   const mute = $('mute'); if (mute) mute.addEventListener('click', () => { audio.muted = !audio.muted; mute.setAttribute('aria-pressed', String(audio.muted)); });
@@ -470,6 +488,74 @@ remote.playAnimation('idle');
 console.error('Character model failed to load:', error);
 }
 }
+const emoteFiles = {
+dance: './boy_dance_test.fbx',
+salsa: './emote_salsa.fbx',
+flair: './flair_emote.fbx',
+headdown: './headdown_emote.fbx',
+maraschino: './maraschino_emote.fbx',
+shaking: './shaking_emote.fbx',
+twerking: './twerking_emote.fbx',
+twist: './twist_emote.fbx'
+};
+let emoteWheelOpen = false;
+let selectedEmote = null;
+const emoteOrder = [
+'dance',
+'salsa',
+'flair',
+'headdown',
+'maraschino',
+'shaking',
+'twerking',
+'twist'
+];
+
+function updateEmoteSelection(x, y) {
+const wheel = $('emoteWheel');
+const circle = wheel?.querySelector('.emote-wheel-circle');
+if (!circle) return;
+
+const rect = circle.getBoundingClientRect();
+const cx = rect.left + rect.width / 2;
+const cy = rect.top + rect.height / 2;
+
+const angle = Math.atan2(y - cy, x - cx);
+const index = (Math.round((angle + Math.PI / 2) / (Math.PI / 4)) + 8) % 8;
+
+selectedEmote = emoteOrder[index];
+
+document.querySelectorAll('.emote-slot').forEach(slot => {
+slot.classList.toggle(
+'selected',
+slot.dataset.emote === selectedEmote
+);
+});
+}
+
+function openEmoteWheel() {
+if (emoteWheelOpen) return;
+
+emoteWheelOpen = true;
+selectedEmote = null;
+$('emoteWheel')?.classList.add('open');
+}
+
+function closeEmoteWheel() {
+if (!emoteWheelOpen) return;
+
+emoteWheelOpen = false;
+$('emoteWheel')?.classList.remove('open');
+
+if (selectedEmote) {
+localAvatar?.userData.playEmote?.(selectedEmote);
+}
+
+selectedEmote = null;
+document.querySelectorAll('.emote-slot').forEach(slot => {
+slot.classList.remove('selected');
+});
+}
 let localAvatar = null;
 
 async function createLocalPlayerCharacter() {
@@ -542,6 +628,43 @@ if (danceClip) {
 actions.dance = mixer.clipAction(danceClip);
 console.log('DANCE ACTION READY!');
 }
+  const emoteCache = {
+dance: actions.dance || null
+};
+
+async function loadEmote(name) {
+if (emoteCache[name]) return emoteCache[name];
+
+const file = emoteFiles[name];
+if (!file) return null;
+
+try {
+const fbx = await new Promise((resolve, reject) => {
+new FBXLoader().load(file, resolve, undefined, reject);
+});
+
+const clip = fbx.animations.find(animation =>
+animation.name.includes('Retarget')
+) || fbx.animations[0];
+
+if (!clip) {
+console.error('No animation found in:', file);
+return null;
+}
+
+clip.tracks = clip.tracks.filter(track =>
+!track.name.endsWith('.scale')
+);
+
+emoteCache[name] = mixer.clipAction(clip);
+console.log('EMOTE LOADED:', name);
+
+return emoteCache[name];
+} catch (error) {
+console.error('EMOTE FAILED TO LOAD:', name, error);
+return null;
+}
+}
 
 localAvatar.userData.mixer = mixer;
 localAvatar.userData.actions = actions;
@@ -568,22 +691,27 @@ next.play();
 
 this.currentAnimation = name;
 };
-localAvatar.userData.playDance = function() {
-const dance = actions.dance;
-if (!dance || this.isDancing) return;
+localAvatar.userData.playEmote = async function(name) {
+const next = await loadEmote(name);
+if (!next) return;
 
-const previous = actions[this.currentAnimation];
+const previous =
+actions[this.currentAnimation] ||
+emoteCache[this.currentAnimation];
+
 if (previous) previous.fadeOut(0.2);
 
 this.isDancing = true;
-this.currentAnimation = 'dance';
+this.currentAnimation = name;
+this.currentEmote = name;
 
-dance.reset();
-dance.setLoop(THREE.LoopRepeat, Infinity);
-dance.clampWhenFinished = false;
-dance.fadeIn(0.2);
-dance.play();
+next.reset();
+next.setLoop(THREE.LoopRepeat, Infinity);
+next.clampWhenFinished = false;
+next.fadeIn(0.2);
+next.play();
 };
+
 
 
 localAvatar.userData.playAnimation('idle');
