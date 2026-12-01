@@ -91,6 +91,107 @@ cursor: pointer;
 accent-color: #d8c9a8;
 cursor: pointer;
 }
+  /* EMOTE WHEEL */
+#emoteWheel {
+position: fixed;
+inset: 0;
+display: none;
+align-items: center;
+justify-content: center;
+z-index: 10000;
+pointer-events: none;
+background: rgba(0, 0, 0, 0.25);
+}
+
+#emoteWheel.open {
+display: flex;
+}
+
+.emote-wheel-circle {
+position: relative;
+width: 340px;
+height: 340px;
+border-radius: 50%;
+background: rgba(20, 20, 30, 0.92);
+border: 2px solid rgba(255,255,255,0.6);
+box-shadow: 0 0 35px rgba(0,0,0,0.6);
+}
+
+.emote-slot {
+position: absolute;
+width: 88px;
+height: 76px;
+transform: translate(-50%, -50%);
+border: 2px solid rgba(255,255,255,0.35);
+border-radius: 16px;
+background: rgba(55,55,75,0.95);
+color: white;
+display: flex;
+flex-direction: column;
+align-items: center;
+justify-content: center;
+gap: 4px;
+font-size: 12px;
+font-weight: bold;
+text-align: center;
+}
+
+.emote-slot .emote-icon {
+font-size: 25px;
+}
+
+.emote-slot.selected {
+background: #e6a83c;
+border-color: white;
+color: #171717;
+transform: translate(-50%, -50%) scale(1.12);
+}
+
+#emoteWheelCentre {
+position: absolute;
+left: 50%;
+top: 50%;
+transform: translate(-50%, -50%);
+color: white;
+text-align: center;
+font-size: 13px;
+pointer-events: none;
+}
+
+#emoteHoldButton {
+display: none;
+position: fixed;
+right: 22px;
+bottom: 110px;
+z-index: 10001;
+width: 68px;
+height: 68px;
+border-radius: 50%;
+border: 2px solid white;
+background: rgba(30,30,45,0.85);
+color: white;
+font-size: 25px;
+touch-action: none;
+}
+
+@media (pointer: coarse) {
+#emoteHoldButton {
+display: block;
+}
+}
+
+@media (max-width: 500px) {
+.emote-wheel-circle {
+width: 310px;
+height: 310px;
+}
+
+.emote-slot {
+width: 78px;
+height: 68px;
+}
+}
+
 </style>
 <script type="importmap">
 { "imports": {
@@ -144,6 +245,60 @@ Girl
   <span class="touch">Drag left side to walk · drag right side to look</span>
 </div>
 <div class="hud" id="cross"></div>
+  <!-- EMOTE WHEEL -->
+<div id="emoteWheel">
+<div class="emote-wheel-circle">
+
+<div class="emote-slot" data-emote="dance" style="left:50%;top:8%;">
+<span class="emote-icon">💃</span>
+Dance
+</div>
+
+<div class="emote-slot" data-emote="salsa" style="left:80%;top:20%;">
+<span class="emote-icon">🔥</span>
+Salsa
+</div>
+
+<div class="emote-slot" data-emote="flair" style="left:92%;top:50%;">
+<span class="emote-icon">✨</span>
+Flair
+</div>
+
+<div class="emote-slot" data-emote="headdown" style="left:80%;top:80%;">
+<span class="emote-icon">🙇</span>
+Head Down
+</div>
+
+<div class="emote-slot" data-emote="maraschino" style="left:50%;top:92%;">
+<span class="emote-icon">🍒</span>
+Maraschino
+</div>
+
+<div class="emote-slot" data-emote="shaking" style="left:20%;top:80%;">
+<span class="emote-icon">🕺</span>
+Shaking
+</div>
+
+<div class="emote-slot" data-emote="twerking" style="left:8%;top:50%;">
+<span class="emote-icon">🎵</span>
+Twerking
+</div>
+
+<div class="emote-slot" data-emote="twist" style="left:20%;top:20%;">
+<span class="emote-icon">🌀</span>
+Twist
+</div>
+
+<div id="emoteWheelCentre">
+HOLD B<br>
+MOVE TO SELECT<br>
+RELEASE TO PLAY
+</div>
+
+</div>
+</div>
+
+<button id="emoteHoldButton">🎭</button>
 <div id="stats" hidden></div>
 
 <script type="module" src="./src/main.js"></script>
