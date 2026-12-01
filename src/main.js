@@ -643,9 +643,20 @@ const fbx = await new Promise((resolve, reject) => {
 new FBXLoader().load(file, resolve, undefined, reject);
 });
 
+console.log('ANIMATION FILE:', name, file);
+
+console.log('ANIMATION CLIPS:', fbx.animations.map(animation => ({
+name: animation.name,
+duration: animation.duration,
+tracks: animation.tracks.length,
+sampleTracks: animation.tracks.slice(0, 8).map(track => track.name)
+})));
+
 const clip = fbx.animations.find(animation =>
 animation.name.includes('Retarget')
 ) || fbx.animations[0];
+
+console.log('SELECTED CLIP:', name, clip?.name);
 
 if (!clip) {
 console.error('No animation found in:', file);
