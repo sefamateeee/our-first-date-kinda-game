@@ -689,6 +689,7 @@ return emoteCache[name];
 console.error('EMOTE FAILED TO LOAD:', name, error);
 return null;
 }
+}
 
 localAvatar.userData.mixer = mixer;
 localAvatar.userData.actions = actions;
