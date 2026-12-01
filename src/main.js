@@ -492,11 +492,19 @@ const emoteFiles = {
 dance: './boy_dance_test.fbx',
 salsa: './emote_salsa.fbx',
 flair: './flair_emote.fbx',
-headdown: './headdown_emote.fbx',
-maraschino: './maraschino_emote.fbx',
-shaking: './shaking_emote.fbx',
-twerking: './twerking_emote.fbx',
+headdown: './flair_emote.fbx',
+maraschino: './flair_emote.fbx',
+shaking: './flair_emote.fbx',
+twerking: './flair_emote.fbx',
 twist: './twist_emote.fbx'
+};
+
+const emoteClipNumbers = {
+flair: '008',
+headdown: '007',
+maraschino: '006',
+twerking: '005',
+shaking: '004'
 };
 let emoteWheelOpen = false;
 let selectedEmote = null;
@@ -643,23 +651,27 @@ const fbx = await new Promise((resolve, reject) => {
 new FBXLoader().load(file, resolve, undefined, reject);
 });
 
-console.log('ANIMATION FILE:', name, file);
+let clip;
 
-console.log('ANIMATION CLIPS:', fbx.animations.map(animation => ({
-name: animation.name,
-duration: animation.duration,
-tracks: animation.tracks.length,
-sampleTracks: animation.tracks.slice(0, 8).map(track => track.name)
-})));
+if (emoteClipNumbers[name]) {
+const number = emoteClipNumbers[name];
 
-const clip = fbx.animations.find(animation =>
+const expectedName = `rig|mixamo.com.${number} Retarget`;
+
+clip = fbx.animations.find(animation =>
+animation.name === expectedName
+);
+
+console.log('LOOKING FOR:', name, expectedName);
+} else {
+clip = fbx.animations.find(animation =>
 animation.name.includes('Retarget')
 ) || fbx.animations[0];
-
-console.log('SELECTED CLIP:', name, clip?.name);
+}
 
 if (!clip) {
-console.error('No animation found in:', file);
+console.error('ANIMATION NOT FOUND:', name);
+console.log('AVAILABLE CLIPS:', fbx.animations.map(a => a.name));
 return null;
 }
 
@@ -667,14 +679,15 @@ clip.tracks = clip.tracks.filter(track =>
 !track.name.endsWith('.scale')
 );
 
+console.log('CORRECT CLIP SELECTED:', name, clip.name);
+
 emoteCache[name] = mixer.clipAction(clip);
-console.log('EMOTE LOADED:', name);
 
 return emoteCache[name];
+
 } catch (error) {
 console.error('EMOTE FAILED TO LOAD:', name, error);
 return null;
-}
 }
 
 localAvatar.userData.mixer = mixer;
