@@ -726,6 +726,15 @@ next.clampWhenFinished = false;
 next.fadeIn(0.2);
 next.play();
 };
+  console.log('===== SCANNING ALL EMOTES =====');
+
+Promise.all(
+Object.keys(emoteFiles)
+.filter(name => name !== 'dance')
+.map(name => loadEmote(name))
+).then(() => {
+console.log('===== ALL EMOTE FILES SCANNED =====');
+});
 
 
 
