@@ -676,11 +676,15 @@ if (this.isDancing) {
 if (name === 'idle' || name === 'dance') return;
 
 this.isDancing = false;
+this.currentEmote = null;
 }
 
 if (!actions[name] || this.currentAnimation === name) return;
 
-const previous = actions[this.currentAnimation];
+const previous =
+actions[this.currentAnimation] ||
+emoteCache[this.currentAnimation];
+
 const next = actions[name];
 
 if (previous) previous.fadeOut(0.2);
